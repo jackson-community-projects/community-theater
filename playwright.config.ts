@@ -38,6 +38,8 @@ export default defineConfig({
   webServer: useExternalServer
     ? undefined
     : {
+        // The web server command includes a full production build on cold CI runners.
+        timeout: process.env.CI ? 240_000 : 60_000,
         command: `E2E_TEST_MODE=1 NEXT_PUBLIC_E2E_TEST_MODE=1 npm run build && E2E_TEST_MODE=1 NEXT_PUBLIC_E2E_TEST_MODE=1 npm run start -- --hostname 127.0.0.1 --port ${e2ePort}`,
         url: e2eBaseUrl,
         reuseExistingServer: false,
