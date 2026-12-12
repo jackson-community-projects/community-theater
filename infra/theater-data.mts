@@ -1,6 +1,7 @@
 import { App, CfnOutput, RemovalPolicy, Stack } from "aws-cdk-lib";
 import { CfnIdentityPool, CfnIdentityPoolRoleAttachment, UserPool } from "aws-cdk-lib/aws-cognito";
 import { Effect, FederatedPrincipal, PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
+import { BlockPublicAccess, Bucket, BucketEncryption, HttpMethods, ObjectOwnership } from "aws-cdk-lib/aws-s3";
 import { AmplifyData, AmplifyDataDefinition } from "@aws-amplify/data-construct";
 import { schema } from "../amplify/data/resource.js";
 
@@ -36,12 +37,33 @@ new CfnIdentityPoolRoleAttachment(stack, "Roles", {
   roles: { authenticated: member.roleArn, unauthenticated: guest.roleArn },
 });
 
-const media = "amplify-d6rxi2tgca4uk-mai-theatermediabucketf0b1a2-inee7kghiv96";
+const media = new Bucket(stack, "TheaterMedia", {
+  blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+  objectOwnership: ObjectOwnership.BUCKET_OWNER_ENFORCED,
+  encryption: BucketEncryption.S3_MANAGED,
+  enforceSSL: true,
+  versioned: true,
+  removalPolicy: RemovalPolicy.RETAIN,
+  cors: [{
+    allowedOrigins: [
+      "https://preview-cjyh--community-theater.amplify.app",
+      "https://historicstate.theater",
+      "https://www.historicstate.theater",
+    ],
+    allowedMethods: [HttpMethods.GET, HttpMethods.HEAD],
+    allowedHeaders: ["*"],
+    exposedHeaders: ["ETag"],
+  }],
+});
+const prefixes = ["posters", "backdrops", "trailers", "theaters", "events", "venue-items"];
 guest.addToPolicy(new PolicyStatement({
   actions: ["s3:GetObject"],
-  resources: ["posters", "backdrops", "trailers", "theaters", "events", "venue-items"]
-    .map(prefix => `arn:aws:s3:::${media}/${prefix}/*`),
+  resources: prefixes.flatMap(prefix => [
+    media.arnForObjects(`${prefix}/*`),
+    `arn:aws:s3:::amplify-d6rxi2tgca4uk-mai-theatermediabucketf0b1a2-inee7kghiv96/${prefix}/*`,
+  ]),
 }));
+new CfnOutput(stack, "MediaBucket", { value: media.bucketName });
 
 const api = new AmplifyData(stack, "Catalog", {
   apiName: "community-theater-catalog",
