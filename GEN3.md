@@ -2,8 +2,8 @@
 
 The Gen 3 preview reads its own us-east-2 AppSync API and DynamoDB tables.
 The live Gen 2 site remains authoritative. This is a snapshot. Edits and
-deletions on either side do not propagate. Media still comes from the original
-bucket through a separate read-only guest role. The existing staff user pool
+deletions on either side do not propagate. The preview reads a separate versioned
+S3 bucket through a read-only guest role. The existing staff user pool
 remains the API's authentication provider. Do not remove the Gen 2 stack.
 
 ## Manage the independent catalog
@@ -36,12 +36,35 @@ reconcile edits and deletions deliberately, and repeat the full comparison.
 Keep writes paused until the selected site is verified. After any new-site
 writes, reconcile them before rolling back to avoid losing those edits.
 
+## Verify media
+
+Run `uv run --script scripts/media-copy.py` to compare current keys, file
+contents, HTTP metadata, user metadata and tags. The optional `--seed` mode
+creates missing keys only. It refuses conflicts, current delete markers
+and unexpected destination files. It does not replicate historical versions,
+ACLs or future uploads. Keep the original bucket and its versions.
+
+The CDK bucket blocks public access. Its guest role can read only the
+approved media prefixes. The preview translates stored URLs from the exact
+old S3 hostname to keys for signing in the new bucket. Database records stay
+unchanged. Signed photos bypass the image optimizer. No staff write role is
+configured for the new bucket yet. Add staff access and upload CORS together
+when validating the admin site. Before domain transfer, check both snapshots
+again during the write freeze, including any new avatars or changed files.
+
+On the original Gen 2 main stack, the bucket and its auto-empty custom
+resource were both set to Retain before switching to keepOnDelete. Verify
+those retention policies before removing the custom resource in another
+environment. Keeping a bucket alone cannot prevent a cleanup handler from
+emptying it. Keep versioning enabled and explicitly review future lifecycle
+rules that could expire old versions.
+
 ## Update the preview
 
 From a reviewed commit, on Node 24 with dependencies installed and AWS CLI
 v2 with amplifygen3 available, run `bash scripts/gen3-preview.sh` using the
 community-theater profile. The script archives HEAD, reads Gen 2 client
-outputs for main, replaces the API and guest pool from the validated CDK
+outputs for main, replaces the API, guest pool and storage settings from the validated CDK
 stack outputs, and uploads to the preview environment. The preview uses the
 same model metadata as main, so recheck schema parity after schema changes. Local edits,
 .env files outside Git and the working directory's amplify_outputs.json
