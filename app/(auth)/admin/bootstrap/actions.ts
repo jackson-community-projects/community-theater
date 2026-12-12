@@ -5,7 +5,6 @@ import { headers } from "next/headers";
 import { createStaffInviteUrl } from "@/lib/auth/staff-invite";
 import {
   getAdminBootstrapSecret,
-  getSecretFingerprint,
   getStaffSignupSecret,
 } from "@/lib/auth/staff-invite-server";
 
@@ -95,9 +94,6 @@ export async function createBootstrapInviteAction(
   const expiresAt = new Date(
     Date.now() + expiresInHours * 60 * 60 * 1000
   ).toISOString();
-
-  const fp = getSecretFingerprint(signupSecret);
-  console.log(`[Bootstrap] STAFF_SIGNUP_SECRET fingerprint: ${fp}`);
 
   return {
     email,
