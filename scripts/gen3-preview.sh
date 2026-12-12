@@ -8,15 +8,17 @@ stage=$(mktemp -d "${TMPDIR:-/tmp}/theater-preview.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 git archive HEAD | tar -x -C "$stage"
 cp "$stage/scripts/gen3-preview-proxy.ts" "$stage/proxy.ts"
-npx --no-install ampx generate outputs --app-id d6rxi2tgca4uk --branch main --out-dir "$stage"
-cd "$stage"
+git diff --quiet HEAD -- amplify/data scripts/preview-catalog.mjs lib/amplify/media.mjs package.json package-lock.json
 aws cloudformation describe-stacks --stack-name CommunityTheaterData --query 'Stacks[0]' --output json |
-  node --input-type=module -e '
-    import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
+  node --import tsx --input-type=module -e '
+    import { readFileSync, writeFileSync } from "node:fs";
+    import { generateModelsSync } from "@aws-amplify/graphql-generator";
+    import { schema } from "./amplify/data/resource.ts";
     import { previewCatalog } from "./scripts/preview-catalog.mjs";
-    const shared = JSON.parse(readFileSync("amplify_outputs.json", "utf8"));
-    const catalog = previewCatalog(shared, JSON.parse(readFileSync(0, "utf8")));
-    unlinkSync("amplify_outputs.json");
-    writeFileSync("catalog-client.json", JSON.stringify(catalog), { flag: "wx" });
-  '
+    const generated = generateModelsSync({ schema: schema.transform().schema, target: "introspection" });
+    const model = JSON.parse(generated["model-introspection.json"]);
+    const catalog = previewCatalog(model, JSON.parse(readFileSync(0, "utf8")));
+    writeFileSync(process.argv[1], JSON.stringify(catalog), { flag: "wx" });
+  ' "$stage/catalog-client.json"
+cd "$stage"
 aws amplifygen3 deploy --app community-theater -e preview

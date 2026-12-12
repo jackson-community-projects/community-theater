@@ -6,10 +6,9 @@ export function proxy(request: NextRequest) {
   const publicRoute = /^\/(?:$|about$|events$|showtimes$|(?:theaters?|movie)\/[\w-]+$|_next\/|.*\.(?:ico|svg|png|jpg|webp|woff2)$)/;
   const read = request.method === "GET" || request.method === "HEAD";
   let response: NextResponse;
-  if (read && pathname === "/admin/sign-in") {
-    // Staff work stays on the live site. Never forward query strings or POSTs.
-    response = NextResponse.redirect("https://historicstate.theater/admin/sign-in", 307);
-  } else if (read && publicRoute.test(pathname)) {
+  if (read && pathname === "/admin") {
+    response = NextResponse.redirect(new URL("/admin/account", request.url));
+  } else if (read && (publicRoute.test(pathname) || pathname === "/admin/sign-in" || pathname === "/admin/account")) {
     response = NextResponse.next();
   } else {
     response = new NextResponse("Not found", {

@@ -217,7 +217,10 @@ export function AccountSettingsView({
       setTotpSetup({
         code: "",
         secret: setupDetails.sharedSecret,
-        uri: setupDetails.getSetupUri("Marquee Admin", initialEmail).toString(),
+        uri: setupDetails.getSetupUri(
+          process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1" ? "Marquee Admin Gen 3" : "Marquee Admin",
+          initialEmail,
+        ).toString(),
       });
     } catch (error) {
       toast.error("Could not start 2FA setup.", {

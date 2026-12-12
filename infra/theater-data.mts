@@ -11,12 +11,13 @@ const stack = new Stack(app, "CommunityTheaterData", {
   terminationProtection: true,
 });
 
-// Reuse staff identities without editing the live pool, roles or app client.
-const staff = UserPool.fromUserPoolId(stack, "Staff", "us-east-2_EA1Ggi1zV");
+// Pinned public outputs of the protected CommunityTheaterDirectory stack.
+const staff = UserPool.fromUserPoolId(stack, "Staff", "us-east-2_T8510HPCM");
+const staffClient = "3p0mgivfkvci2st77bgajnl3qm";
 const identities = new CfnIdentityPool(stack, "Identities", {
   allowUnauthenticatedIdentities: true,
   cognitoIdentityProviders: [{
-    clientId: "3h364ul8ifi0rdstc8ii7n527h",
+    clientId: staffClient,
     providerName: staff.userPoolProviderName,
     serverSideTokenCheck: true,
   }],
@@ -94,3 +95,5 @@ for (const table of tables) {
 new CfnOutput(stack, "CatalogId", { value: api.apiId });
 new CfnOutput(stack, "CatalogUrl", { value: api.graphqlUrl });
 new CfnOutput(stack, "GuestPool", { value: identities.ref });
+new CfnOutput(stack, "StaffPool", { value: staff.userPoolId });
+new CfnOutput(stack, "StaffClient", { value: staffClient });

@@ -355,7 +355,9 @@ export function SignInForm({
               Theater staff sign in
             </CardTitle>
             <CardDescription>
-              Staff access is limited to invited theater accounts.
+              {process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1"
+                ? "Preview only. Choose “Forgot your password?” to set a separate password here. Your live login will stay the same."
+                : "Staff access is limited to invited theater accounts."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
