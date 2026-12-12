@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Crown, MailPlus, Trash2, UserRound } from "lucide-react";
 
-import { previewDirectory } from "@/lib/auth/preview-directory";
+import { managedStaffDirectory } from "@/lib/auth/managed-directory";
 import { changeStaffAccess, removeStaffUserAction, setStaffOwnerStatusAction } from "@/app/(admin)/admin/settings/actions";
 import { AdminDataTable } from "@/components/admin/data-table";
 import { AdminPageHeader } from "@/components/admin/page-header";
@@ -20,12 +20,12 @@ import { getStaffSession, listStaffUsers } from "@/lib/auth/server";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const preview = process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1";
+  const managedDirectory = process.env.NEXT_PUBLIC_GEN3_STAGE === "production";
   const session = await getStaffSession();
-  if (!session.isAuthenticated || !session.isAdmin || (preview && !session.isOwner)) {
+  if (!session.isAuthenticated || !session.isAdmin || (managedDirectory && !session.isOwner)) {
     return <p>Only owners can manage staff. <Link href="/admin/account">Open account</Link></p>;
   }
-  const staffUsers = preview ? await previewDirectory({ action: "list" }) : await listStaffUsers();
+  const staffUsers = managedDirectory ? await managedStaffDirectory({ action: "list" }) : await listStaffUsers();
   const currentEmail = session.email?.trim().toLowerCase();
   const ownerExists = staffUsers.some((user) => user.isOwner);
   const canManageOwners = session.isOwner || !ownerExists;
@@ -42,7 +42,7 @@ export default async function SettingsPage() {
         <div className="flex flex-col gap-6">
           <AdminSectionCard
             title="Invite staff"
-            description={preview ? "Cognito will email a temporary password. Share the preview sign-in address with the recipient." : "Create temporary signup links for new staff members without using the bootstrap secret."}
+            description={managedDirectory ? "Cognito will email a temporary password. Share the staff sign-in address with the recipient." : "Create temporary signup links for new staff members without using the bootstrap secret."}
             action={
               <div className="rounded-lg bg-surface-container-high p-3 text-primary">
                 <MailPlus className="size-5" />
@@ -116,7 +116,7 @@ export default async function SettingsPage() {
                                   type="submit"
                                   variant="outline"
                                   size="icon-sm"
-                                  disabled={!canManageOwners || isLastOwner || (preview && isCurrentUser)}
+                                  disabled={!canManageOwners || isLastOwner || (managedDirectory && isCurrentUser)}
                                   title={isLastOwner ? "Cannot demote the last owner" : "Demote from owner"}
                                   aria-label={isLastOwner ? "Cannot demote the last owner" : "Demote from owner"}
                                 >
@@ -129,7 +129,7 @@ export default async function SettingsPage() {
                                   type="submit"
                                   variant="outline"
                                   size="icon-sm"
-                                  disabled={!canManageOwners || (preview && (!user.enabled || user.status !== "CONFIRMED"))}
+                                  disabled={!canManageOwners || (managedDirectory && (!user.enabled || user.status !== "CONFIRMED"))}
                                   title="Promote to owner"
                                   aria-label="Promote to owner"
                                 >
@@ -137,7 +137,7 @@ export default async function SettingsPage() {
                                 </Button>
                               </form>
                             )}
-                            {preview ? (
+                            {managedDirectory ? (
                               <form action={changeStaffAccess.bind(null, user.enabled ? "disable" : "enable", user.username)}>
                                 <Button type="submit" variant="outline" size="sm" disabled={isCurrentUser || user.isOwner}>
                                   {user.enabled ? "Disable" : "Enable"}

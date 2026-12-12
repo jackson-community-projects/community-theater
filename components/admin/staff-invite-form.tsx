@@ -31,7 +31,7 @@ export function StaffInviteForm() {
         />
       </label>
 
-      {process.env.NEXT_PUBLIC_STAFF_PREVIEW !== "1" && <details className="group">
+      {process.env.NEXT_PUBLIC_GEN3_STAGE !== "production" && <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-3 text-sm font-semibold text-primary">
           <span className="transition-transform group-open:rotate-90">{">"}</span>
           <span className="flex-1 border-t border-primary/35" />
@@ -85,7 +85,7 @@ export function StaffInviteForm() {
 
       <div className="flex justify-end">
         <Button type="submit" disabled={isPending}>
-          {isPending ? "Creating invite..." : process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1" ? "Email invitation" : "Create invite"}
+          {isPending ? "Creating invite..." : process.env.NEXT_PUBLIC_GEN3_STAGE === "production" ? "Email invitation" : "Create invite"}
         </Button>
       </div>
     </form>

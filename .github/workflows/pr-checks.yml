@@ -1,7 +1,6 @@
 name: PR Checks
 
 on:
-  workflow_call:
   pull_request:
     types:
       - opened
@@ -10,36 +9,16 @@ on:
       - synchronize
     branches:
       - main
+      - pre-prod
 
 concurrency:
   group: pr-checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  preview-cli:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install pinned AWS CLI for Gen 3
-        run: bash scripts/setup-gen3-cli.sh
-
-      - name: Verify Gen 3 commands without credentials
-        run: |
-          aws --version
-          aws amplifygen3 env get help > /dev/null
-          aws amplifygen3 deploy help > /dev/null
-
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
 
     steps:
       - name: Check out code
@@ -57,13 +36,18 @@ jobs:
       - name: Synthesize and check CDK without AWS credentials
         run: bash scripts/check-infra.sh
 
+      - name: Verify native build inputs
+        run: |
+          bash -n scripts/gen3-build.sh
+          sha256sum --check infra/preview-backend.sha256
+          node --import tsx scripts/preview-config.mjs "$RUNNER_TEMP/catalog.json" --native
+
       - name: Lint
         run: npm run lint
 
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
 
     steps:
       - name: Check out code
@@ -91,7 +75,6 @@ jobs:
     # Pin the OS used for Chromium system dependencies.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
 
     steps:
       - name: Check out code

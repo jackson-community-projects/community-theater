@@ -1,9 +1,9 @@
 # Theater hosting migration
 
-The Gen 3 preview reads its own us-east-2 AppSync API and DynamoDB tables.
+Gen 3 production and preview share a us-east-2 AppSync API and DynamoDB tables.
 The live Gen 2 site remains authoritative. This is a snapshot. Edits and
-deletions on either side do not propagate. The preview reads a separate versioned
-S3 bucket with guest reads and scoped staff writes. The preview authenticates against its own Cognito directory.
+deletions between Gen 2 and Gen 3 do not propagate. Gen 3 has a separate versioned
+S3 bucket with guest reads and scoped staff writes, plus its own Cognito directory.
 Do not remove the Gen 2 stack.
 
 ## Staff access
@@ -12,15 +12,15 @@ Deploy `infra/theater-staff.mts` separately from the data stack using
 `npx cdk --app 'node --import tsx infra/theater-staff.mts' diff` before
 any updates. Review changes for replacement. CommunityTheaterDirectory
 has termination protection and its pool has deletion protection and retention.
-Its public pool and client IDs are pinned in the data stack and verified by
-the preview build. Keep public registration closed. The website client cannot
+Its public pool and client IDs are pinned in the data stack and verified during
+backend changes. Keep public registration closed. The website client cannot
 write either role flag. The shared pre-token function derives ADMINS and
 OWNERS from the copied custom flags. There were no explicit group memberships.
 
 The one-time Cognito import used verified email as the username, with name,
 email verification and both role flags. It excluded passwords, old subject IDs
 and MFA devices. Never repeat the initial import into a populated pool.
-Use Forgot your password? on the preview with the existing staff email.
+Use Forgot your password? on the Gen 3 production URL with the existing staff email.
 Choose a separate password, then pair a new authenticator in Account.
 Keep the original authenticator entry for production. Confirm both roles,
 MFA and recovery before cutover. Review any references to changed Cognito
@@ -66,7 +66,7 @@ and unexpected destination files. It does not replicate historical versions,
 ACLs or future uploads. Keep the original bucket and its versions.
 
 The CDK bucket blocks public access. Its guest role can read only the
-approved media prefixes. The preview translates stored URLs from the exact
+approved media prefixes. Gen 3 translates stored URLs from the exact
 old S3 hostname to keys for signing in the new bucket. Database records stay
 unchanged. Signed photos bypass the image optimizer. Only authenticated identities
 can write theater, event and venue-item images and their own avatar folder.
@@ -81,48 +81,35 @@ environment. Keeping a bucket alone cannot prevent a cleanup handler from
 emptying it. Keep versioning enabled and explicitly review future lifecycle
 rules that could expire old versions.
 
-## Update the preview
+## Native Git builds
 
-From a reviewed commit, on Node 24 with dependencies installed and AWS CLI
-v2 with amplifygen3 available, run `bash scripts/gen3-preview.sh` using the
-community-theater profile. The script archives HEAD, generates model metadata
-from the checked-in schema, reads the API, staff client, identity pools and
-storage settings from validated CDK stack outputs, and uploads to the preview environment. The preview uses the
-same model metadata as main, so recheck schema parity after schema changes. Local edits,
-.env files outside Git and the working directory's amplify_outputs.json
-are excluded. Do not commit generated client settings.
+Develop on feature branches. For local testing use an isolated Amplify sandbox
+with its own generated outputs. Open PRs directly to main. The optional
+`pre-prod` branch is for public previews only. No merge through it is required.
 
-The preview-only Next.js proxy allows public GET and HEAD requests and
-discourages indexing. The Danger Incorporated link opens preview sign-in.
-The protected layout checks staff access to the dashboard, theaters, screens,
-movies, schedule, events and concessions. Next.js server actions check staff sessions and the proxy restricts POST
-requests to same-origin action calls on movies, schedules, events and settings.
-TMDB search requires staff access and the preview TMDB_BEARER_TOKEN secret.
-The directory Lambda validates the Cognito access token and current owner
-attributes before listing accounts, changing roles or sending invitations.
-Cognito sends real temporary passwords by email. Give recipients the preview
-sign-in link separately. Disable accounts instead of deleting them. Never
-test invitations with a real address without permission. Direct Cognito
-operations such as password resets and MFA setup affect the preview pool.
-The proxy is not an authorization boundary for direct AWS calls. Authorized
-staff can write to the separate GraphQL API. No shared signup secret or Sentry upload token is required for this preview. The production Gen 2
-build still uses amplify.yml. Never promote this preview to production.
+| Environment | Source | THEATER_STAGE | Build role |
+| --- | --- | --- | --- |
+| Production | main push | production | CommunityTheaterProductionBuild |
+| Preview | pre-prod push or PR from pre-prod | preview | CommunityTheaterPreviewBuild |
 
-## Preview delivery
+GitHub Actions runs PR checks. Amplify deploys from the connected repository.
+A push to main also builds Gen 2 until cutover. Keep the old
+GEN3_PREVIEW_ENABLED repository variable false. The old GitHub role and OIDC
+provider remain in CommunityTheaterDelivery for rollback. Avoid rerunning old
+workflows or restoring a preview build that exposes staff routes.
 
-After a push to main or a manual run on main, GitHub Actions runs the
-shared checks and deploys the current main commit when the repository
-variable `GEN3_PREVIEW_ENABLED` is `true`. Set it to `false` to pause
-future deployments. Check for in-flight builds before manual recovery.
-Revert a bad frontend change through a reviewed PR and rerun on main.
-Run `node scripts/check-preview.mjs` to repeat the read-only smoke checks.
+Both native builds run scripts/gen3-build.sh in a clean checkout.
+THEATER_STAGE is a nonsecret Amplify environment variable. A missing or
+unrecognized value stops the build. The script generates the public client
+configuration from the pinned CDK identifiers and the checked-in schema.
+Never use this script for sandbox development. It targets the real Gen 3 catalog.
 
-The CommunityTheaterDelivery stack in `infra/preview-delivery.mts`
-trusts GitHub OIDC for this repository's main branch. Only the deploy
-job requests a token. CommunityTheaterGitHubPreview reads the two backend
-stacks and deploys preview. The preview environment must use
-CommunityTheaterPreviewBuild for logs and cache. Keep automation paused
-if the original build role is ever restored for recovery.
+Preview allows public reads, blocks admin routes, API calls and form submissions,
+and requests no indexing. Check it with `node scripts/check-preview.mjs`.
+The HTTP proxy does not replace AppSync, storage or directory authorization.
+Production uses the independent staff pool and owner-managed invitations.
+It blocks legacy staff signup and bootstrap pages. Test on its Amplify URL
+before routing the domain. Keep initial edits out of the copied data.
 
 Backend changes require a separate CDK diff, review and deployment.
 After verifying the deployed stack outputs and schema, regenerate the
@@ -134,9 +121,21 @@ shasum -a 256 infra/theater-staff.mts infra/theater-data.mts infra/staff-directo
   > infra/preview-backend.sha256
 ```
 
-Use the public Sentry DSN on preview and filter for `gen3-preview` and
-the deployed commit SHA. Verify a staff dashboard load in logs and the
-`theater.staff` counter. Keep the source map upload token out of preview.
+Compare native client configuration with the deployed stacks after each
+backend change using the community-theater profile in us-east-2.
+
+```sh
+set -euo pipefail
+tmp=$(mktemp -d)
+for stack in CommunityTheaterData CommunityTheaterDirectory; do
+  aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0]' --output json
+done | jq -s . | node --import tsx scripts/preview-config.mjs "$tmp/deployed.json"
+node --import tsx scripts/preview-config.mjs "$tmp/native.json" --native
+cmp "$tmp/deployed.json" "$tmp/native.json"
+```
+
+Keep source map uploads on production. Check the Sentry release, staff
+dashboard log and theater.staff counter after the first production deployment.
 
 ## Before moving traffic
 
@@ -144,13 +143,10 @@ the deployed commit SHA. Verify a staff dashboard load in logs and the
    original Amplify app, main branch, backend stack and last known good build.
 2. Use isolated test accounts and storage to verify Cognito sessions, admin writes,
    S3 uploads, TMDB and Sentry. Recheck these on a production candidate.
-3. Verify the first automatic preview deployment from main. Keep production
-   deployment permissions separate. Serialize backend deploys and disable
-   the old automatic build before enabling a second production deployer.
+3. Confirm the native main deployment SHA and both stack protection settings.
    Check staff provisioning, MFA recovery and email delivery.
-4. Use a separate production build configuration without the preview proxy.
-   Configure runtime settings and build-only source map uploads separately.
-   Verify live data, staff access and telemetry on the production candidate.
+4. Freeze edits, compare data and media again, reconcile any changes and
+   verify recovery points. Keep the old pipeline available for rollback.
 5. Schedule a maintenance window for both historicstate.theater and www.
    Record DNS and domain settings before transfer. If routing or smoke
    tests fail, restore the original domain associations and DNS and resume

@@ -359,8 +359,8 @@ export function SignInForm({
               Theater staff sign in
             </CardTitle>
             <CardDescription>
-              {process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1"
-                ? "Preview only. New invitees can use their temporary password. Migrated staff can choose “Forgot your password?” to get started."
+              {process.env.NEXT_PUBLIC_GEN3_STAGE === "production"
+                ? "New invitees can use their temporary password. Migrated staff can choose “Forgot your password?” to get started."
                 : "Staff access is limited to invited theater accounts."}
             </CardDescription>
           </CardHeader>

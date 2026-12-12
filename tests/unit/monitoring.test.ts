@@ -3,8 +3,8 @@ import * as Sentry from "@sentry/nextjs";
 
 it("sends staff metrics, logs and sanitized errors through the SDK", async () => {
   vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "http://public@127.0.0.1:4319/1");
-  vi.stubEnv("NEXT_PUBLIC_STAFF_PREVIEW", "1");
-  vi.stubEnv("NEXT_PUBLIC_PREVIEW_RELEASE", "a".repeat(40));
+  vi.stubEnv("NEXT_PUBLIC_GEN3_STAGE", "preview");
+  vi.stubEnv("NEXT_PUBLIC_GEN3_RELEASE", "a".repeat(40));
   const { options, recordStaff } = await import("@/lib/monitoring");
   const sent: string[] = [];
   Sentry.init({

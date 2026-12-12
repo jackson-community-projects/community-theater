@@ -39,25 +39,32 @@ permit(["cloudformation:DescribeStacks"], ["CommunityTheaterData", "CommunityThe
   name => `arn:aws:cloudformation:${region}:${account}:stack/${name}/*`
 ));
 
-const build = new Role(stack, "PreviewBuild", {
-  roleName: "CommunityTheaterPreviewBuild",
-  assumedBy: new ServicePrincipal("amplifygen3.amazonaws.com", {
-    conditions: { StringEquals: { "aws:SourceAccount": account, "aws:SourceArn": preview } },
-  }),
-});
-const logs = ["build", "preview/runtime-logs.local"].map(
-  path => `arn:aws:logs:${region}:${account}:log-group:/aws/amplifygen3/community-theater/${path}`
-);
-build.addToPolicy(new PolicyStatement({
-  actions: ["logs:CreateLogStream", "logs:PutLogEvents"],
-  resources: logs.map(group => `${group}:log-stream:*`),
-}));
-build.addToPolicy(new PolicyStatement({
-  actions: ["logs:CreateLogGroup"], resources: logs.map(group => `${group}:*`),
-}));
-build.addToPolicy(new PolicyStatement({
-  actions: ["amplifygen3:StartCacheRevalidation", "amplifygen3:ResetCache"],
-  resources: [`${preview}/deployment/*`],
-}));
+function buildRole(name: string, environment: "preview" | "production") {
+  const target = `${appArn}/environment/${environment}`;
+  const build = new Role(stack, name, {
+    roleName: `CommunityTheater${name}`,
+    assumedBy: new ServicePrincipal("amplifygen3.amazonaws.com", {
+      conditions: { StringEquals: { "aws:SourceAccount": account, "aws:SourceArn": target } },
+    }),
+  });
+  const logs = ["build", `${environment}/runtime-logs.local`].map(
+    path => `arn:aws:logs:${region}:${account}:log-group:/aws/amplifygen3/community-theater/${path}`
+  );
+  build.addToPolicy(new PolicyStatement({
+    actions: ["logs:CreateLogStream", "logs:PutLogEvents"],
+    resources: logs.map(group => `${group}:log-stream:*`),
+  }));
+  build.addToPolicy(new PolicyStatement({
+    actions: ["logs:CreateLogGroup"], resources: logs.map(group => `${group}:*`),
+  }));
+  build.addToPolicy(new PolicyStatement({
+    actions: ["amplifygen3:StartCacheRevalidation", "amplifygen3:ResetCache"],
+    resources: [`${target}/deployment/*`],
+  }));
+  return build;
+}
+const build = buildRole("PreviewBuild", "preview");
+const production = buildRole("ProductionBuild", "production");
+new CfnOutput(stack, "ProductionBuildRole", { value: production.roleArn });
 new CfnOutput(stack, "PreviewBuildRole", { value: build.roleArn });
 new CfnOutput(stack, "PreviewDeployRole", { value: deployer.roleArn });

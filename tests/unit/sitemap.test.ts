@@ -26,6 +26,6 @@ it("lists only public films, active canonical venues and public pages", async ()
 });
 
 it("keeps the entire preview out of indexing", () => {
-  vi.stubEnv("NEXT_PUBLIC_STAFF_PREVIEW", "1");
+  vi.stubEnv("NEXT_PUBLIC_GEN3_STAGE", "preview");
   expect(robots()).toEqual({ rules: { userAgent: "*", disallow: "/" } });
 });

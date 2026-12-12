@@ -4,9 +4,9 @@ import type { DirectoryOperation } from "@/infra/staff-directory";
 import { amplifyAuthConfig } from "@/lib/amplify/runtime-config";
 import { getStaffSession, runWithAuthServerContext, type StaffDirectoryUser } from "./server";
 
-export async function previewDirectory(operation: DirectoryOperation) {
+export async function managedStaffDirectory(operation: DirectoryOperation) {
   const staff = await getStaffSession();
-  if (process.env.NEXT_PUBLIC_STAFF_PREVIEW !== "1" ||
+  if (process.env.NEXT_PUBLIC_GEN3_STAGE !== "production" ||
       amplifyAuthConfig.user_pool_id !== "us-east-2_T8510HPCM" ||
       !staff.isAuthenticated || !staff.isAdmin || !staff.isOwner) throw new Error("Owner access required");
   return runWithAuthServerContext(async context => {

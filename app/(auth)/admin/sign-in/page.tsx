@@ -11,7 +11,7 @@ export default async function AdminSignInPage({
 }) {
   const [session, staffUsersExist] = await Promise.all([
     getStaffSession(),
-    process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1" || hasStaffUsers(),
+    process.env.NEXT_PUBLIC_GEN3_STAGE === "production" || hasStaffUsers(),
   ]);
   const cookieStore = await cookies();
   const { email = "", created } = await searchParams;
