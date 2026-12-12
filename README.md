@@ -74,7 +74,11 @@ time. Clear it and rebuild to turn off reporting.
 
 For release tracking and source maps, also provide `SENTRY_ORG=danger-incorporated`,
 `SENTRY_PROJECT=community-theater`, and a private `SENTRY_AUTH_TOKEN` to the
-production build. Keep the token out of `.env.production` and browser code.
+production build. In Amplify Gen 2, store the token as a shared secret in
+Parameter Store. The hosting build role needs `ssm:GetParameter` on
+`/amplify/shared/<app-id>/SENTRY_AUTH_TOKEN`. Only the main branch build
+loads it, after backend deployment. Preview builds skip the lookup.
+Keep the token out of `.env.production` and browser code.
 With any of these three values missing, the DSN still enables runtime reporting.
 The build removes client source maps and keeps server maps private. If the
 Sentry plugin warns that an upload failed, check the release and its artifacts
