@@ -1,5 +1,4 @@
 import { amplifyStorageConfig } from "@/lib/amplify/runtime-config";
-
 import { isCopiedMedia } from "./media.mjs";
 
 const storage = amplifyStorageConfig;

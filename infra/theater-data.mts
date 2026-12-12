@@ -58,10 +58,7 @@ const media = new Bucket(stack, "TheaterMedia", {
 const prefixes = ["posters", "backdrops", "trailers", "theaters", "events", "venue-items"];
 guest.addToPolicy(new PolicyStatement({
   actions: ["s3:GetObject"],
-  resources: prefixes.flatMap(prefix => [
-    media.arnForObjects(`${prefix}/*`),
-    `arn:aws:s3:::amplify-d6rxi2tgca4uk-mai-theatermediabucketf0b1a2-inee7kghiv96/${prefix}/*`,
-  ]),
+  resources: prefixes.map(prefix => media.arnForObjects(`${prefix}/*`)),
 }));
 new CfnOutput(stack, "MediaBucket", { value: media.bucketName });
 
