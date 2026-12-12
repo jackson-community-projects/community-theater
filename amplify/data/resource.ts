@@ -65,7 +65,6 @@ const schema = a.schema({
     .authorization((allow) => [
       allow.group('ADMINS'),
       allow.guest().to(['read']),
-      allow.publicApiKey().to(['read', 'create']),
     ]),
 
   Screen: a
@@ -88,7 +87,6 @@ const schema = a.schema({
     .authorization((allow) => [
       allow.group('ADMINS'),
       allow.guest().to(['read']),
-      allow.publicApiKey().to(['read']),
     ]),
 
   Movie: a
@@ -124,7 +122,6 @@ const schema = a.schema({
     .authorization((allow) => [
       allow.group('ADMINS'),
       allow.guest().to(['read']),
-      allow.publicApiKey().to(['read']),
     ]),
 
   Booking: a
@@ -164,7 +161,6 @@ const schema = a.schema({
       // Native public reads keep the public site simple; the UI should filter to
       // published records until a dedicated public projection is added.
       allow.guest().to(['read']),
-      allow.publicApiKey().to(['read']),
     ]),
 
   Event: a
@@ -188,7 +184,6 @@ const schema = a.schema({
     .authorization((allow) => [
       allow.group('ADMINS'),
       allow.guest().to(['read']),
-      allow.publicApiKey().to(['read']),
     ]),
 
   VenueItem: a
@@ -217,7 +212,6 @@ const schema = a.schema({
     .authorization((allow) => [
       allow.group('ADMINS'),
       allow.guest().to(['read']),
-      allow.publicApiKey().to(['read', 'create', 'update', 'delete']),
     ]),
 
   VenueItemAvailability: a
@@ -238,7 +232,6 @@ const schema = a.schema({
     .authorization((allow) => [
       allow.group('ADMINS'),
       allow.guest().to(['read']),
-      allow.publicApiKey().to(['read', 'create', 'update', 'delete']),
     ]),
 });
 
@@ -248,9 +241,5 @@ export const data = defineData({
   schema,
   authorizationModes: {
     defaultAuthorizationMode: 'userPool',
-    apiKeyAuthorizationMode: {
-      description: `Public read access for the ${process.env.NEXT_PUBLIC_APP_NAME || "Community Theater"} website`,
-      expiresInDays: 30,
-    },
   },
 });
