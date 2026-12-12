@@ -10,6 +10,14 @@ export const backend = defineBackend({
   storage,
 });
 
+// Protect every production model, including tables added in future deployments.
+if (process.env.AWS_BRANCH === 'main') {
+  const { amplifyDynamoDbTables } = backend.data.resources.cfnResources;
+  for (const table of Object.values(amplifyDynamoDbTables)) {
+    table.pointInTimeRecoverySpecification = { pointInTimeRecoveryEnabled: true };
+  }
+}
+
 backend.auth.resources.authenticatedUserIamRole.addToPrincipalPolicy(
   new PolicyStatement({
     actions: [
