@@ -1,0 +1,25 @@
+{
+  "version": "1.4",
+  "storage": {
+    "bucket_name": "mock",
+    "aws_region": "us-east-2"
+  },
+  "auth": {
+    "aws_region": "us-east-2",
+    "user_pool_id": "us-east-2_mock",
+    "user_pool_client_id": "mock",
+    "identity_pool_id": "us-east-2:mock"
+  },
+  "data": {
+    "url": "https://mock.invalid/graphql",
+    "aws_region": "us-east-2",
+    "default_authorization_type": "AMAZON_COGNITO_USER_POOLS",
+    "authorization_types": [],
+    "model_introspection": {
+      "version": 1,
+      "models": {},
+      "enums": {},
+      "nonModels": {}
+    }
+  }
+}

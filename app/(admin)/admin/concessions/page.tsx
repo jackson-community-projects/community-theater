@@ -6,7 +6,7 @@ import {
   listPublicVenueItemsFromAmplify,
 } from "@/lib/amplify/public-server";
 
-export default async function AdminConcessionsPage() {
+async function loadInventory() {
   try {
     const [itemsResult, availabilityResult, theatersResult] = await Promise.all([
       listPublicVenueItemsFromAmplify(),
@@ -20,26 +20,23 @@ export default async function AdminConcessionsPage() {
       ...(theatersResult.errors?.map((error) => error.message) ?? []),
     ];
 
-    return (
-      <ConcessionsInventoryView
-        initialData={buildConcessionsDataset({
-          items: itemsResult.data,
-          availability: availabilityResult.data,
-          theaters: theatersResult.data,
-        })}
-        initialError={errorMessages.length ? errorMessages.join("; ") : null}
-      />
-    );
+    return {
+      initialData: buildConcessionsDataset({
+        items: itemsResult.data,
+        availability: availabilityResult.data,
+        theaters: theatersResult.data,
+      }),
+      initialError: errorMessages.length ? errorMessages.join("; ") : null,
+    };
   } catch (error) {
-    return (
-      <ConcessionsInventoryView
-        initialData={{ items: [], theaters: [] }}
-        initialError={
-          error instanceof Error
-            ? error.message
-            : "Unable to load concessions data."
-        }
-      />
-    );
+    return {
+      initialData: { items: [], theaters: [] },
+      initialError: error instanceof Error ? error.message : "Unable to load concessions data.",
+    };
   }
+}
+
+export default async function AdminConcessionsPage() {
+  const inventory = await loadInventory();
+  return <ConcessionsInventoryView {...inventory} />;
 }

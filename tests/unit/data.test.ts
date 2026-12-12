@@ -275,6 +275,7 @@ describe("getEvents", () => {
       data: [
         {
           id: "event-1",
+          theater: vi.fn(),
           slug: "summer-gala",
           theaterId: "theater-1",
           title: "Summer Gala",
@@ -293,6 +294,10 @@ describe("getEvents", () => {
     vi.mocked(listPublicTheatersFromAmplify).mockResolvedValue({
       data: [
         {
+          screens: vi.fn(),
+          bookings: vi.fn(),
+          events: vi.fn(),
+          venueItemAvailability: vi.fn(),
           id: "theater-1",
           sortOrder: 1,
           slug: "jackson",

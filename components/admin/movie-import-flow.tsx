@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useDeferredValue, useEffect, useState } from "react";
+import { startTransition, useDeferredValue, useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { AdminEmptyState } from "@/components/admin/empty-state";
 import { AdminSectionCard } from "@/components/admin/section-card";
 import { AdminStatusBadge } from "@/components/admin/status-badge";
+
+const subscribeToHydration = () => () => {};
 
 function toAmplifyDate(value?: string) {
   if (!value) {
@@ -33,23 +35,15 @@ export function AdminMovieImportFlow({
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const deferredQuery = useDeferredValue(query.trim());
-  const [results, setResults] = useState(candidates);
+  const [searchResults, setResults] = useState<ImportCandidate[]>([]);
+  const results = deferredQuery === initialQuery.trim() ? candidates : searchResults;
   const [isSearching, setIsSearching] = useState(false);
   const [selectedId, setSelectedId] = useState(candidates[0]?.id ?? "");
   const [hasSearched, setHasSearched] = useState(initialQuery.trim().length > 0);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [isHydrated, setIsHydrated] = useState(false);
+  const isHydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [siteListing, setSiteListing] = useState<"draft" | "comingSoon">("draft");
-
-  useEffect(() => {
-    setResults(candidates);
-    setSelectedId((current) => current || candidates[0]?.id || "");
-  }, [candidates]);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (deferredQuery === initialQuery.trim()) {
