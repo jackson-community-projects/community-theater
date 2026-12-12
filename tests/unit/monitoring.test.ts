@@ -3,6 +3,8 @@ import * as Sentry from "@sentry/nextjs";
 
 it("sends staff metrics, logs and sanitized errors through the SDK", async () => {
   vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "http://public@127.0.0.1:4319/1");
+  vi.stubEnv("NEXT_PUBLIC_STAFF_PREVIEW", "1");
+  vi.stubEnv("NEXT_PUBLIC_PREVIEW_RELEASE", "a".repeat(40));
   const { options, recordStaff } = await import("@/lib/monitoring");
   const sent: string[] = [];
   Sentry.init({
@@ -31,6 +33,13 @@ it("sends staff metrics, logs and sanitized errors through the SDK", async () =>
     const payload = sent.join("\n");
     expect(payload).toContain("theater.staff");
     expect(payload).toContain("Staff operation");
+    for (const label of ["theater.staff", "Staff operation"]) {
+      const envelope = sent.find((item) => item.includes(label));
+      expect(envelope).toContain("sentry.environment");
+      expect(envelope).toContain("gen3-preview");
+      expect(envelope).toContain("sentry.release");
+      expect(envelope).toContain("a".repeat(40));
+    }
     expect(payload).toContain('"stage"');
     expect(payload).toContain("schedule");
     expect(payload).toContain("TypeError");
