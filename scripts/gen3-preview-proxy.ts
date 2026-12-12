@@ -4,11 +4,12 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const publicRoute = /^\/(?:$|about$|events$|showtimes$|(?:theaters?|movie)\/[\w-]+$|_next\/|.*\.(?:ico|svg|png|jpg|webp|woff2)$)/;
+  // Leave staff authentication and group checks to the protected admin layout.
+  // Only expose known browsing routes, never arbitrary /admin or API paths.
+  const staffRoute = /^\/admin(?:\/(?:sign-in|account|concessions|(?:movies|events|schedule)(?:\/[\w-]+)?|theaters(?:\/[\w-]+(?:\/screens(?:\/[\w-]+)?)?)?))?$/;
   const read = request.method === "GET" || request.method === "HEAD";
   let response: NextResponse;
-  if (read && pathname === "/admin") {
-    response = NextResponse.redirect(new URL("/admin/account", request.url));
-  } else if (read && (publicRoute.test(pathname) || pathname === "/admin/sign-in" || pathname === "/admin/account")) {
+  if (read && (publicRoute.test(pathname) || staffRoute.test(pathname))) {
     response = NextResponse.next();
   } else {
     response = new NextResponse("Not found", {

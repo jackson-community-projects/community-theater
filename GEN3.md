@@ -93,7 +93,9 @@ are excluded. Do not commit generated client settings.
 
 The preview-only Next.js proxy allows public GET and HEAD requests and
 discourages indexing. The Danger Incorporated link opens preview sign-in.
-Only sign-in and account settings are available for staff. Direct Cognito
+The protected layout checks staff access to the dashboard, theaters, screens,
+movies, schedule, events and concessions. Staff management, TMDB and
+server form submissions stay blocked. Test browsing against the snapshot. Direct Cognito
 operations such as password resets and MFA setup affect the preview pool.
 The proxy is not an authorization boundary for direct AWS calls. Authorized
 staff can write to the separate GraphQL API. No staff secrets
