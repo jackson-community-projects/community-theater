@@ -14,7 +14,8 @@ outputs for main, and uploads to the preview environment. Local edits,
 are excluded. Do not commit generated client settings.
 
 The preview-only Next.js proxy allows public GET and HEAD requests and
-discourages indexing. It does not change AppSync permissions. No staff
+discourages indexing. The Danger Incorporated link redirects to the live
+staff sign-in page. Any staff changes made there affect production. It does not change AppSync permissions. No staff
 configuration or Sentry upload token is provided. The production Gen 2
 build still uses amplify.yml. Never promote this preview to production.
 
