@@ -232,6 +232,7 @@ function signedOut(): StaffSession {
 
 // Next can render the layout and page concurrently. Share auth within one render only.
 export const getStaffSession = cache(async function getStaffSession(): Promise<StaffSession> {
+  if (process.env.NEXT_PUBLIC_GEN3_STAGE === "preview") return signedOut();
   if (isE2ETestMode()) {
     return {
       avatarPreference: "initials",

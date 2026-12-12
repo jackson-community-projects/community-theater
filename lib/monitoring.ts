@@ -121,12 +121,12 @@ export function sanitizeError(
   };
 }
 
-const environment = process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1" ? "gen3-preview" : process.env.NODE_ENV;
-const previewRelease = process.env.NEXT_PUBLIC_PREVIEW_RELEASE;
+const environment = process.env.NEXT_PUBLIC_GEN3_STAGE === "preview" ? "gen3-preview" : process.env.NODE_ENV;
+const gen3Release = process.env.NEXT_PUBLIC_GEN3_RELEASE;
 
 function attributes(data?: Record<string, unknown>) {
   const { stage, outcome, reason } = data ?? {};
-  const release = previewRelease ?? data?.["sentry.release"];
+  const release = gen3Release ?? data?.["sentry.release"];
   return {
     "sentry.environment": environment,
     ...(typeof release === "string" && /^[a-f0-9]{40}$/i.test(release)
@@ -142,7 +142,7 @@ function attributes(data?: Record<string, unknown>) {
 
 export const options = {
   dsn,
-  ...(previewRelease ? { release: previewRelease } : {}),
+  ...(gen3Release ? { release: gen3Release } : {}),
   environment,
   dataCollection: {
     userInfo: false,

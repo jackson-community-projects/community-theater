@@ -218,7 +218,7 @@ export function AccountSettingsView({
         code: "",
         secret: setupDetails.sharedSecret,
         uri: setupDetails.getSetupUri(
-          process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1" ? "Marquee Admin Gen 3" : "Marquee Admin",
+          process.env.NEXT_PUBLIC_GEN3_STAGE === "production" ? "Marquee Admin Gen 3" : "Marquee Admin",
           initialEmail,
         ).toString(),
       });

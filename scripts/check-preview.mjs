@@ -7,14 +7,13 @@ async function check(path, status = 200) {
   assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/i, path);
   const body = await response.text();
   assert(!body.includes("Support code:"), path);
-  if (status === 307) assert.equal(new URL(response.headers.get("location"), base).href, base + "/admin/sign-in");
   console.log(path, status);
   return body;
 }
 assert.match(await check("/"), /Historic State Theatre/);
-assert.match(await check("/admin/sign-in"), /Forgot your password/);
-await check("/admin", 307);
-await check("/api/tmdb/search?query=test", 403);
+for (const path of ["/admin", "/admin/sign-in", "/admin/movies", "/api/tmdb/search?query=test"]) {
+  await check(path, 404);
+}
 assert.match(await check("/robots.txt"), /Disallow: \/\s*$/m);
 const sitemap = await check("/sitemap.xml");
 for (const path of ["events", "theaters/jackson-theater", "theaters/sherburn-theater"]) {

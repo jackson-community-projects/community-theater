@@ -35,14 +35,15 @@ export async function SiteFooter() {
               <p>Operated by {BUSINESS_NAME}.</p>
               <p>
                 Site by{" "}
-                <a
-                  href="/admin/sign-in"
-                  aria-label="Staff sign in"
-                  className="transition-colors hover:text-[#c6b08a] focus-visible:text-[#c6b08a]"
-                >
-                  Danger Incorporated
-                </a>
-                .
+                {process.env.NEXT_PUBLIC_GEN3_STAGE === "preview" ? "Danger Incorporated" : (
+                  <a
+                    href="/admin/sign-in"
+                    aria-label="Staff sign in"
+                    className="transition-colors hover:text-[#c6b08a] focus-visible:text-[#c6b08a]"
+                  >
+                    Danger Incorporated
+                  </a>
+                )}.
               </p>
             </div>
           </div>

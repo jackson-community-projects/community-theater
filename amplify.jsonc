@@ -6,7 +6,7 @@
   },
   "deploy": {
     "install": "npm ci",
-    "build": "test -f proxy.ts && cp catalog-client.json amplify_outputs.json && NEXT_PUBLIC_PREVIEW_RELEASE=$(cat preview-release.txt) NEXT_PUBLIC_STAFF_PREVIEW=1 NEXT_PUBLIC_APP_NAME='Community Theatre' NEXT_PUBLIC_SITE_URL=https://historicstate.theater npx --yes @aws-amplifygen3/adapter-nextjs@1.1.0",
+    "build": "bash scripts/gen3-build.sh",
     "output_directory": ".amplify"
   }
 }

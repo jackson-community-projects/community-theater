@@ -1,9 +1,11 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
-import { proxy } from "../../scripts/gen3-preview-proxy";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { proxy } from "../../scripts/gen3-proxy";
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("Gen 3 public preview", () => {
-  it.each(["/", "/robots.txt", "/sitemap.xml", "/showtimes", "/theaters/jackson-theater", "/movie/a-film", "/_next/image", "/favicon.ico", "/admin/sign-in", "/admin/account"])(
+  it.each(["/", "/robots.txt", "/sitemap.xml", "/showtimes", "/theaters/jackson-theater", "/movie/a-film", "/_next/image", "/favicon.ico"])(
     "serves %s without indexing", (path) => {
       const response = proxy(new NextRequest(new URL(path, "https://preview.invalid")));
       expect(response.headers.get("x-middleware-next")).toBe("1");
@@ -12,15 +14,15 @@ describe("Gen 3 public preview", () => {
   );
 
   it.each([
-    "/admin", "/admin/theaters", "/admin/theaters/id-1", "/admin/theaters/id-1/screens",
+    "/admin", "/admin/sign-in", "/admin/account", "/admin/logo.svg", "/admin/theaters", "/admin/theaters/id-1", "/admin/theaters/id-1/screens",
     "/admin/theaters/id-1/screens/id-2", "/admin/movies", "/admin/movies/id-3",
     "/admin/schedule", "/admin/schedule/new", "/admin/events", "/admin/events/id-4",
     "/admin/concessions", "/admin/settings", "/api/tmdb/search",
-  ])("passes %s to the protected staff layout", (path) => {
+  ])("blocks staff route %s", (path) => {
     for (const method of ["GET", "HEAD"]) {
       const request = new NextRequest(new URL(path, "https://preview.invalid"), { method });
       const response = proxy(request);
-      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.status).toBe(404);
       expect(response.headers.get("x-robots-tag")).toContain("noindex");
     }
   });
@@ -37,15 +39,23 @@ describe("Gen 3 public preview", () => {
     },
   );
 
-  it("allows same-origin server actions only on designated preview pages", () => {
+  it("rejects even same-origin server actions", () => {
     const origin = "https://preview-cjyh--community-theater.amplify.app";
-    const submit = (path: string, from: string) => proxy(new NextRequest(origin + path, {
-      method: "POST", headers: { origin: from, "next-action": "test" },
-    }));
-    for (const path of ["/admin/events/new", "/admin/schedule/id", "/admin/movies/id", "/admin/settings"]) {
-      expect(submit(path, origin).headers.get("x-middleware-next")).toBe("1");
-      expect(submit(path, "https://other.invalid").status).toBe(404);
-    }
-    expect(submit("/admin/bootstrap", origin).status).toBe(404);
+    const request = new NextRequest(origin + "/admin/events", {
+      method: "POST", headers: { origin, "next-action": "test" },
+    });
+    expect(proxy(request).status).toBe(404);
   });
+});
+
+it("keeps staff access and public indexing on production with closed signup", () => {
+  vi.stubEnv("NEXT_PUBLIC_GEN3_STAGE", "production");
+  const visit = (path: string) => proxy(new NextRequest("https://historicstate.theater" + path));
+  for (const path of ["/", "/admin", "/admin/sign-in", "/admin/settings", "/api/tmdb/search"]) {
+    const response = visit(path);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("x-robots-tag")).toBeNull();
+  }
+  expect(visit("/admin/bootstrap").status).toBe(404);
+  expect(visit("/admin/sign-up").status).toBe(404);
 });

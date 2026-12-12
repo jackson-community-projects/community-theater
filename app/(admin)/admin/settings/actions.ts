@@ -1,6 +1,6 @@
 "use server";
 
-import { previewDirectory } from "@/lib/auth/preview-directory";
+import { managedStaffDirectory } from "@/lib/auth/managed-directory";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
@@ -48,9 +48,9 @@ export async function createStaffInviteFromSettingsAction(
     };
   }
 
-  if (process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1") {
+  if (process.env.NEXT_PUBLIC_GEN3_STAGE === "production") {
     try {
-      await previewDirectory({ action: "invite", email });
+      await managedStaffDirectory({ action: "invite", email });
       revalidatePath("/admin/settings");
       return { email, sent: true };
     } catch {
@@ -130,12 +130,12 @@ export async function createStaffInviteFromSettingsAction(
 
 export async function changeStaffAccess(action: "disable" | "enable", username: string) {
   if (action !== "disable" && action !== "enable") throw new Error("Invalid action");
-  await previewDirectory({ action, username });
+  await managedStaffDirectory({ action, username });
   revalidatePath("/admin/settings");
 }
 
 export async function removeStaffUserAction(username: string) {
-  if (process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1") throw new Error("Use disable instead");
+  if (process.env.NEXT_PUBLIC_GEN3_STAGE === "production") throw new Error("Use disable instead");
   const session = await getStaffSession();
   const staffUsers = await listStaffUsers();
   const ownerUsers = staffUsers.filter((user) => user.isOwner);
@@ -170,8 +170,8 @@ export async function removeStaffUserAction(username: string) {
 }
 
 export async function setStaffOwnerStatusAction(username: string, isOwner: boolean) {
-  if (process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1") {
-    await previewDirectory({ action: isOwner ? "promote" : "demote", username });
+  if (process.env.NEXT_PUBLIC_GEN3_STAGE === "production") {
+    await managedStaffDirectory({ action: isOwner ? "promote" : "demote", username });
     revalidatePath("/admin/settings");
     return;
   }
