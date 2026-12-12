@@ -215,7 +215,23 @@ export async function requireStaffAdmin() {
   if (!session.isAuthenticated || !session.isAdmin) throw new Error("Staff access required");
 }
 
-export async function getStaffSession(): Promise<StaffSession> {
+function signedOut(): StaffSession {
+  return {
+    avatarPreference: "initials",
+    avatarUrl: null,
+    displayName: null,
+    email: null,
+    gravatarUrl: null,
+    groups: [],
+    isAdmin: false,
+    isAuthenticated: false,
+    isOwner: false,
+    uploadedAvatarUrl: null,
+  };
+}
+
+// Next can render the layout and page concurrently. Share auth within one render only.
+export const getStaffSession = cache(async function getStaffSession(): Promise<StaffSession> {
   if (isE2ETestMode()) {
     return {
       avatarPreference: "initials",
@@ -236,7 +252,8 @@ export async function getStaffSession(): Promise<StaffSession> {
     return await runWithAuthServerContext(async (contextSpec) => {
       const session = await fetchAuthSession(contextSpec);
       const groups = readGroupsFromSession(session);
-      if (session.tokens?.accessToken) stage = "attributes";
+      if (!session.tokens?.accessToken) return signedOut();
+      stage = "attributes";
       const userAttributes = await fetchUserAttributes(contextSpec);
       const email =
         userAttributes.email ?? session.tokens?.idToken?.payload.email;
@@ -275,20 +292,9 @@ export async function getStaffSession(): Promise<StaffSession> {
     if (!(error instanceof Error && error.name === "UserUnAuthenticatedException")) {
       recordStaff(stage, "failure", error);
     }
-    return {
-      avatarPreference: "initials",
-      avatarUrl: null,
-      displayName: null,
-      email: null,
-      gravatarUrl: null,
-      groups: [],
-      isAdmin: false,
-      isAuthenticated: false,
-      isOwner: false,
-      uploadedAvatarUrl: null,
-    };
+    return signedOut();
   }
-}
+});
 
 export async function hasStaffUsers(): Promise<boolean> {
   if (isE2ETestMode()) {

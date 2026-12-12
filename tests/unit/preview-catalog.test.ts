@@ -18,8 +18,19 @@ const stack = {
   ],
 };
 
+const staff = {
+  ...stack,
+  StackId: stack.StackId.replace("CommunityTheaterData", "CommunityTheaterDirectory"),
+};
+
+it("requires the protected directory and matching identities", () => {
+  for (const change of [{ EnableTerminationProtection: false }, { Outputs: [] }, { StackStatus: "UPDATE_IN_PROGRESS" }]) {
+    expect(() => previewCatalog(model, stack, { ...staff, ...change })).toThrow();
+  }
+});
+
 it("uses standalone storage, API and guest identities and the independent staff pool", () => {
-  const preview = previewCatalog(model, stack);
+  const preview = previewCatalog(model, stack, staff);
   expect(preview.data.url).toBe(stack.Outputs[1].OutputValue);
   expect(preview.auth.identity_pool_id).toBe(stack.Outputs[2].OutputValue);
   expect(preview.auth.user_pool_id).toBe("us-east-2_T8510HPCM");
@@ -40,7 +51,7 @@ it("stops instead of falling back when the catalog stack is unavailable or chang
     { StackId: "wrong-account" },
     { Outputs: stack.Outputs.map(o => o.OutputKey === "CatalogUrl" ? { ...o, OutputValue: fixture.data.url } : o) },
   ]) {
-    expect(() => previewCatalog(model, { ...stack, ...change })).toThrow();
+    expect(() => previewCatalog(model, { ...stack, ...change }, staff)).toThrow();
   }
 });
 

@@ -1,0 +1,5 @@
+1b6adba08cfb772341cd320db5d8039f03e68e7d9c1711398cfd3be3ffbf6832  infra/theater-staff.mts
+65a48a97e8a7cbc5429b8b2f01a07770d22896d02e864d497bd044dd868e1cfa  infra/theater-data.mts
+6bb9c4dd8e128be27605e38b115eb561e54c091691cad6969b3efaa23f719931  infra/staff-directory.ts
+639dcc8d01f1cb8edadd46fb5b59cbfb5cf51d820465d0c5ef09bba5efdb78da  amplify/data/resource.ts
+a3bd4915c96ccc61e64f03d73490ca1c4c7cd77d45c37fc4dd80f5d7db287348  amplify/functions/staff-signup-pre-token-generation/handler.ts

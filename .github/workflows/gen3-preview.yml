@@ -1,0 +1,50 @@
+name: Gen 3 preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: community-theater-gen3-preview
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'jackson-community-projects/community-theater' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/pr-checks.yml
+
+  deploy:
+    needs: verify
+    if: github.repository == 'jackson-community-projects/community-theater' && github.ref == 'refs/heads/main' && vars.GEN3_PREVIEW_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Require reviewed backend and install locked dependencies
+        run: |
+          sha256sum --check infra/preview-backend.sha256
+          npm ci --ignore-scripts
+      - name: Check the runner supports Gen 3
+        run: aws amplifygen3 help > /dev/null
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::704834316561:role/CommunityTheaterGitHubPreview
+          role-session-name: preview-${{ github.run_id }}
+          aws-region: us-east-2
+          allowed-account-ids: "704834316561"
+      - name: Deploy committed source to preview
+        run: bash scripts/gen3-preview.sh
+      - name: Verify public routes, sitemap and staff boundaries
+        run: node scripts/check-preview.mjs

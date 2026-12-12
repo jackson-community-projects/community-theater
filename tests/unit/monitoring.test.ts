@@ -41,3 +41,21 @@ it("sends staff metrics, logs and sanitized errors through the SDK", async () =>
     vi.unstubAllEnvs();
   }
 });
+
+it("keeps debug IDs aligned with redacted Next.js frames", async () => {
+  const { sanitizeError } = await import("@/lib/monitoring");
+  const file = "https://private.invalid/_next/static/chunks/app/admin/page-0123.js?invite=secret";
+  const id = "6eb0f9fc-50a7-441e-b0de-7c8678e92801";
+  const safe = sanitizeError({
+    type: undefined,
+    debug_meta: { images: [{ type: "sourcemap", code_file: file, debug_id: id }] },
+    exception: { values: [{ type: "NoValidAuthTokens", stacktrace: { frames: [
+      { filename: file }, { filename: "/var/task/.next/server/chunks/8790.js" },
+    ] } }] },
+  }, {});
+  const frames = safe.exception?.values?.[0]?.stacktrace?.frames;
+  expect(safe.debug_meta?.images).toEqual([{ type: "sourcemap", code_file: frames?.[0].filename, debug_id: id }]);
+  expect(frames?.[1].filename).toBe(".next/server/chunks/8790.js");
+  expect(safe.exception?.values?.[0]?.type).toBe("NoValidAuthTokens");
+  expect(JSON.stringify(safe)).not.toMatch(/private|secret|invite|var\/task/);
+});

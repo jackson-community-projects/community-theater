@@ -17,6 +17,7 @@ const stages = [
 
 const knownErrors = new Set([
   "NotAuthorizedException",
+  "NoValidAuthTokens",
   "UserNotConfirmedException",
   "UserAlreadyAuthenticatedException",
   "UserNotFoundException",
@@ -36,6 +37,14 @@ const knownErrors = new Set([
 
 function category(name?: string) {
   return name && knownErrors.has(name) ? name : "Error";
+}
+
+// Match the sanitized frame and debug image paths so Sentry can use uploaded maps.
+// Never forward the host, query string, local directory or an arbitrary file name.
+function bundlePath(file?: string) {
+  const clean = file?.split(/[?#]/)[0];
+  const chunk = clean?.match(/(?:^|\/)((?:_next\/static|\.next\/server)\/chunks\/(?:[\w()[\]@.-]+\/)*[\w.-]+\.m?js)$/);
+  return chunk?.[1] ?? clean?.split("/").pop()?.match(/^[\w.-]+\.m?js$/)?.[0];
 }
 
 // Staff links contain invite tokens and email addresses. Keep only diagnostic
@@ -66,6 +75,14 @@ export function sanitizeError(
     environment: event.environment,
     release: event.release,
     level: event.level,
+    debug_meta: {
+      images: event.debug_meta?.images?.flatMap(image => {
+        const file = bundlePath(image.code_file);
+        return image.type === "sourcemap" && file && /^[a-f0-9-]{36}$/i.test(image.debug_id)
+          ? [{ type: "sourcemap" as const, code_file: file, debug_id: image.debug_id }]
+          : [];
+      }),
+    },
     contexts: {
       browser: event.contexts?.browser,
       os: event.contexts?.os,
@@ -90,7 +107,7 @@ export function sanitizeError(
           stacktrace: stacktrace && {
             frames: stacktrace.frames?.map(
               ({ filename, function: fn, lineno, colno, in_app }) => ({
-                filename: filename?.split(/[?#]/)[0].split("/").pop(),
+                filename: bundlePath(filename),
                 function: fn,
                 lineno,
                 colno,
@@ -118,6 +135,10 @@ function attributes(data?: Record<string, unknown>) {
 
 export const options = {
   dsn,
+  ...(process.env.NEXT_PUBLIC_PREVIEW_RELEASE
+    ? { release: process.env.NEXT_PUBLIC_PREVIEW_RELEASE }
+    : {}),
+  environment: process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1" ? "gen3-preview" : process.env.NODE_ENV,
   dataCollection: {
     userInfo: false,
     cookies: false,
