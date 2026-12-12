@@ -11,8 +11,17 @@ import {
   updateMockRecord,
 } from "@/lib/e2e/admin-mock-store";
 import { isE2ETestMode } from "@/lib/e2e/config";
-import { runWithAuthServerContext } from "@/lib/auth/server";
+import { forbidden, redirect } from "next/navigation";
+import { getStaffSession, runWithAuthServerContext as runWithContext } from "@/lib/auth/server";
 import { getAmplifyStoragePathFromUrl } from "@/lib/amplify/storage";
+
+// Do not start protected data requests while the layout is redirecting a guest.
+async function runWithAuthServerContext<T>(operation: Parameters<typeof runWithContext<T>>[0]) {
+  const session = await getStaffSession();
+  if (!session.isAuthenticated) redirect("/admin/sign-in");
+  if (!session.isAdmin) forbidden();
+  return runWithContext<T>(operation);
+}
 
 const client = generateClient<Schema>({ config: amplifyConfig });
 

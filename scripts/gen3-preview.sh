@@ -3,22 +3,23 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 export AWS_REGION=us-east-2
-export AWS_PROFILE="${AWS_PROFILE:-community-theater}"
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  [[ "$GITHUB_REPOSITORY" == jackson-community-projects/community-theater && "$GITHUB_REF" == refs/heads/main ]]
+  [[ "$GITHUB_SHA" == "$(git rev-parse HEAD)" && "$GITHUB_SHA" == "$(git ls-remote origin refs/heads/main | cut -f1)" ]]
+  [[ "$(aws sts get-caller-identity --query Arn --output text)" == arn:aws:sts::704834316561:assumed-role/CommunityTheaterGitHubPreview/* ]]
+  role=$(aws amplifygen3 env get --app community-theater -e preview --output json | jq -er '.EnvironmentRoleArn')
+  [[ "$role" == arn:aws:iam::704834316561:role/CommunityTheaterPreviewBuild ]]
+else
+  export AWS_PROFILE="${AWS_PROFILE:-community-theater}"
+fi
 stage=$(mktemp -d "${TMPDIR:-/tmp}/theater-preview.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 git archive HEAD | tar -x -C "$stage"
 cp "$stage/scripts/gen3-preview-proxy.ts" "$stage/proxy.ts"
-git diff --quiet HEAD -- amplify/data scripts/preview-catalog.mjs lib/amplify/media.mjs package.json package-lock.json
-aws cloudformation describe-stacks --stack-name CommunityTheaterData --query 'Stacks[0]' --output json |
-  node --import tsx --input-type=module -e '
-    import { readFileSync, writeFileSync } from "node:fs";
-    import { generateModelsSync } from "@aws-amplify/graphql-generator";
-    import { schema } from "./amplify/data/resource.ts";
-    import { previewCatalog } from "./scripts/preview-catalog.mjs";
-    const generated = generateModelsSync({ schema: schema.transform().schema, target: "introspection" });
-    const model = JSON.parse(generated["model-introspection.json"]);
-    const catalog = previewCatalog(model, JSON.parse(readFileSync(0, "utf8")));
-    writeFileSync(process.argv[1], JSON.stringify(catalog), { flag: "wx" });
-  ' "$stage/catalog-client.json"
+git diff --quiet HEAD -- amplify/data scripts lib/amplify/media.mjs package.json package-lock.json
+git rev-parse HEAD > "$stage/preview-release.txt"
+for stack in CommunityTheaterData CommunityTheaterDirectory; do
+  aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0]' --output json
+done | jq -s . | node --import tsx scripts/preview-config.mjs "$stage/catalog-client.json"
 cd "$stage"
 aws amplifygen3 deploy --app community-theater -e preview

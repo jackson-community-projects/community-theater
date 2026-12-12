@@ -108,16 +108,46 @@ The proxy is not an authorization boundary for direct AWS calls. Authorized
 staff can write to the separate GraphQL API. No shared signup secret or Sentry upload token is required for this preview. The production Gen 2
 build still uses amplify.yml. Never promote this preview to production.
 
+## Preview delivery
+
+After a push to main or a manual run on main, GitHub Actions runs the
+shared checks and deploys the current main commit when the repository
+variable `GEN3_PREVIEW_ENABLED` is `true`. Set it to `false` to pause
+future deployments. Check for in-flight builds before manual recovery.
+Revert a bad frontend change through a reviewed PR and rerun on main.
+Run `node scripts/check-preview.mjs` to repeat the read-only smoke checks.
+
+The CommunityTheaterDelivery stack in `infra/preview-delivery.mts`
+trusts GitHub OIDC for this repository's main branch. Only the deploy
+job requests a token. CommunityTheaterGitHubPreview reads the two backend
+stacks and deploys preview. The preview environment must use
+CommunityTheaterPreviewBuild for logs and cache. Keep automation paused
+if the original build role is ever restored for recovery.
+
+Backend changes require a separate CDK diff, review and deployment.
+After verifying the deployed stack outputs and schema, regenerate the
+reviewed file hashes from the repository root and commit them with the change.
+
+```sh
+shasum -a 256 infra/theater-staff.mts infra/theater-data.mts infra/staff-directory.ts \
+  amplify/data/resource.ts amplify/functions/staff-signup-pre-token-generation/handler.ts \
+  > infra/preview-backend.sha256
+```
+
+Use the public Sentry DSN on preview and filter for `gen3-preview` and
+the deployed commit SHA. Verify a staff dashboard load in logs and the
+`theater.staff` counter. Keep the source map upload token out of preview.
+
 ## Before moving traffic
 
 1. Check plan allowances, runtime logs and recovery windows. Retain the
    original Amplify app, main branch, backend stack and last known good build.
 2. Use isolated test accounts and storage to verify Cognito sessions, admin writes,
    S3 uploads, TMDB and Sentry. Recheck these on a production candidate.
-3. Prepare a protected main-only GitHub Actions workflow with repository
-   and branch restricted OIDC. Serialize backend deploys. Disable the old
-   automatic build before enabling a second backend deployer. Deploy the directory and catalog from CDK and generate client
-   outputs after success. Check staff provisioning and email delivery. Never give pull requests deployment access.
+3. Verify the first automatic preview deployment from main. Keep production
+   deployment permissions separate. Serialize backend deploys and disable
+   the old automatic build before enabling a second production deployer.
+   Check staff provisioning, MFA recovery and email delivery.
 4. Use a separate production build configuration without the preview proxy.
    Configure runtime settings and build-only source map uploads separately.
    Verify live data, staff access and telemetry on the production candidate.

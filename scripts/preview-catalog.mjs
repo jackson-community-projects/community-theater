@@ -1,7 +1,12 @@
 import { mediaPrefixes, previewBucket } from "../lib/amplify/media.mjs";
-export function previewCatalog(model, stack) {
+export function previewCatalog(model, stack, staff) {
+  const directory = Object.fromEntries(staff.Outputs.map(o => [o.OutputKey, o.OutputValue]));
   const outputs = Object.fromEntries(stack.Outputs.map(o => [o.OutputKey, o.OutputValue]));
-  if (!stack.StackId.startsWith("arn:aws:cloudformation:us-east-2:704834316561:stack/CommunityTheaterData/") ||
+  if (!staff.StackId.startsWith("arn:aws:cloudformation:us-east-2:704834316561:stack/CommunityTheaterDirectory/") ||
+      !["CREATE_COMPLETE", "UPDATE_COMPLETE"].includes(staff.StackStatus) ||
+      !staff.EnableTerminationProtection ||
+      directory.StaffPool !== outputs.StaffPool || directory.StaffClient !== outputs.StaffClient ||
+      !stack.StackId.startsWith("arn:aws:cloudformation:us-east-2:704834316561:stack/CommunityTheaterData/") ||
       !["CREATE_COMPLETE", "UPDATE_COMPLETE"].includes(stack.StackStatus) ||
       !stack.EnableTerminationProtection ||
       outputs.CatalogId !== "pb6x3euqfbd6na5kdresftbfqq" ||

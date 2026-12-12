@@ -14,7 +14,7 @@ type PublicTheaterRecord = Awaited<
 export type SitemapMovie = Pick<PublicMovieRecord, "slug" | "updatedAt" | "status">;
 export type SitemapTheater = Pick<PublicTheaterRecord, "slug" | "updatedAt" | "status">;
 
-const DEFAULT_BASE_URL = "http://localhost:3000";
+const DEFAULT_BASE_URL = process.env.NODE_ENV === "production" ? "https://historicstate.theater" : "http://localhost:3000";
 
 export function getBaseUrl() {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_BASE_URL;
