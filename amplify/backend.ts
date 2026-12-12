@@ -1,4 +1,5 @@
 import { defineBackend } from '@aws-amplify/backend';
+import { RemovalPolicy } from 'aws-cdk-lib';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
@@ -10,8 +11,13 @@ export const backend = defineBackend({
   storage,
 });
 
-// Protect every production model, including tables added in future deployments.
 if (process.env.AWS_BRANCH === 'main') {
+  // Both catalogs rely on these staff accounts. Keep the pool on stack removal or replacement.
+  const { cfnUserPool } = backend.auth.resources.cfnResources;
+  cfnUserPool.deletionProtection = 'ACTIVE';
+  cfnUserPool.applyRemovalPolicy(RemovalPolicy.RETAIN, { applyToUpdateReplacePolicy: true });
+
+  // Protect every production model, including tables added in future deployments.
   const { amplifyDynamoDbTables } = backend.data.resources.cfnResources;
   for (const table of Object.values(amplifyDynamoDbTables)) {
     table.pointInTimeRecoverySpecification = { pointInTimeRecoveryEnabled: true };
