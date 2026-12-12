@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { AdminMovieImportFlow } from "@/components/admin/movie-import-flow";
 import { AdminPageHeader } from "@/components/admin/page-header";
 
+export const dynamic = "force-dynamic";
+
 export default async function NewMoviePage({
   searchParams,
 }: {
