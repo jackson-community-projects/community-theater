@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     "blob-report/**",
     "coverage/**",
     ".amplify/**",
+    "cdk.out/**",
   ]),
 ]);
 
