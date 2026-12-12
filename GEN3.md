@@ -3,7 +3,7 @@
 The Gen 3 preview reads its own us-east-2 AppSync API and DynamoDB tables.
 The live Gen 2 site remains authoritative. This is a snapshot. Edits and
 deletions on either side do not propagate. The preview reads a separate versioned
-S3 bucket through a read-only guest role. The preview authenticates against its own Cognito directory.
+S3 bucket through read-only guest and staff media permissions. The preview authenticates against its own Cognito directory.
 Do not remove the Gen 2 stack.
 
 ## Staff access

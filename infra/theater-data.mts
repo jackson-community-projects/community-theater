@@ -57,10 +57,13 @@ const media = new Bucket(stack, "TheaterMedia", {
   }],
 });
 const prefixes = ["posters", "backdrops", "trailers", "theaters", "events", "venue-items"];
-guest.addToPolicy(new PolicyStatement({
-  actions: ["s3:GetObject"],
-  resources: prefixes.map(prefix => media.arnForObjects(`${prefix}/*`)),
-}));
+// Staff pages validate and sign the same catalog images as public pages.
+for (const reader of [guest, member]) {
+  reader.addToPolicy(new PolicyStatement({
+    actions: ["s3:GetObject"],
+    resources: prefixes.map(prefix => media.arnForObjects(`${prefix}/*`)),
+  }));
+}
 new CfnOutput(stack, "MediaBucket", { value: media.bucketName });
 
 const api = new AmplifyData(stack, "Catalog", {
