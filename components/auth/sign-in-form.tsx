@@ -1,5 +1,6 @@
 "use client";
 
+import { recordStaff } from "@/lib/monitoring";
 import { FormEvent, useState } from "react";
 
 import Link from "next/link";
@@ -131,6 +132,7 @@ export function SignInForm({
   async function handleNextSignInStep(
     nextStep: Awaited<ReturnType<typeof signIn>>["nextStep"]
   ) {
+    recordStaff(formMode, nextStep.signInStep === "DONE" ? "success" : "challenge");
     switch (nextStep.signInStep) {
       case "DONE":
         markBootstrapComplete();
@@ -201,6 +203,7 @@ export function SignInForm({
 
       await handleNextSignInStep(result.nextStep);
     } catch (submitError) {
+      recordStaff(formMode, "failure", submitError);
       setError(getErrorMessage(submitError));
     } finally {
       setIsPending(false);
@@ -227,6 +230,7 @@ export function SignInForm({
 
       await handleNextSignInStep(result.nextStep);
     } catch (submitError) {
+      recordStaff(formMode, "failure", submitError);
       setError(getErrorMessage(submitError));
     } finally {
       setIsPending(false);
@@ -249,6 +253,7 @@ export function SignInForm({
 
       await handleNextSignInStep(result.nextStep);
     } catch (submitError) {
+      recordStaff(formMode, "failure", submitError);
       setError(getErrorMessage(submitError));
     } finally {
       setIsPending(false);
@@ -287,6 +292,7 @@ export function SignInForm({
         )
       );
     } catch (submitError) {
+      recordStaff(formMode, "failure", submitError);
       setError(getErrorMessage(submitError));
     } finally {
       setIsPending(false);
@@ -322,6 +328,7 @@ export function SignInForm({
       setFormMode("signIn");
       setMessage("Password reset complete. Sign in with your new password.");
     } catch (submitError) {
+      recordStaff(formMode, "failure", submitError);
       setError(getErrorMessage(submitError));
     } finally {
       setIsPending(false);

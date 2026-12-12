@@ -1,5 +1,6 @@
 "use server";
 
+import { recordStaff } from "@/lib/monitoring";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
@@ -200,6 +201,7 @@ export async function createBookingAction(formData: FormData) {
   });
 
   if (result.errors?.length) {
+    recordStaff("booking", "failure");
     throw new Error(
       `Unable to create booking: ${result.errors
         .map((error) => error.message)
@@ -217,6 +219,7 @@ export async function createBookingAction(formData: FormData) {
     theaterSlug,
   });
 
+  recordStaff("booking", "success");
   redirect(
     createAdminNoticeHref(`/admin/schedule/${result.data.id}`, {
       type: "success",
@@ -283,6 +286,7 @@ export async function updateBookingAction(bookingId: string, formData: FormData)
   });
 
   if (result.errors?.length) {
+    recordStaff("booking", "failure");
     throw new Error(
       `Unable to update booking: ${result.errors
         .map((error) => error.message)
@@ -296,6 +300,7 @@ export async function updateBookingAction(bookingId: string, formData: FormData)
     theaterSlug,
   });
 
+  recordStaff("booking", "success");
   redirect(
     createAdminNoticeHref(`/admin/schedule/${bookingId}`, {
       type: "success",
@@ -328,6 +333,7 @@ export async function deleteBookingAction(formData: FormData) {
   const result = await deleteBookingInAmplify(bookingId);
 
   if (result.errors?.length) {
+    recordStaff("booking", "failure");
     throw new Error(
       `Unable to delete booking: ${result.errors
         .map((error) => error.message)
@@ -340,6 +346,7 @@ export async function deleteBookingAction(formData: FormData) {
     movieId: existingBooking.data.movieId,
   });
 
+  recordStaff("booking", "success");
   redirect(
     createAdminNoticeHref("/admin/schedule", {
       type: "success",

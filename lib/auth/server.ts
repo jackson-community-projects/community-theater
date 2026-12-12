@@ -1,3 +1,4 @@
+import { recordStaff } from "@/lib/monitoring";
 import { createHash } from "node:crypto";
 
 import { cookies } from "next/headers";
@@ -225,10 +226,12 @@ export async function getStaffSession(): Promise<StaffSession> {
     };
   }
 
+  let stage: "session" | "attributes" = "session";
   try {
     return await runWithAuthServerContext(async (contextSpec) => {
       const session = await fetchAuthSession(contextSpec);
       const groups = readGroupsFromSession(session);
+      if (session.tokens?.accessToken) stage = "attributes";
       const userAttributes = await fetchUserAttributes(contextSpec);
       const email =
         userAttributes.email ?? session.tokens?.idToken?.payload.email;
@@ -263,7 +266,10 @@ export async function getStaffSession(): Promise<StaffSession> {
         uploadedAvatarUrl,
       };
     });
-  } catch {
+  } catch (error) {
+    if (!(error instanceof Error && error.name === "UserUnAuthenticatedException")) {
+      recordStaff(stage, "failure", error);
+    }
     return {
       avatarPreference: "initials",
       avatarUrl: null,

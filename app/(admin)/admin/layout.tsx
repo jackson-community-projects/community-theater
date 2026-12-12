@@ -1,3 +1,4 @@
+import { recordStaff } from "@/lib/monitoring";
 import type { ReactNode } from "react";
 
 import { forbidden, redirect } from "next/navigation";
@@ -17,9 +18,11 @@ export default async function ProtectedAdminLayout({
   }
 
   if (!session.isAdmin) {
+    recordStaff("admin", "denied");
     forbidden();
   }
 
+  recordStaff("admin", "success");
   return (
     <AdminShell
       userAvatarUrl={session.avatarUrl}

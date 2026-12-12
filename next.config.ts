@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const fallbackStorageRegion = "us-east-2";
@@ -18,6 +19,7 @@ const storageRegion =
   process.env.NEXT_PUBLIC_AWS_REGION?.trim() || fallbackStorageRegion;
 
 const nextConfig: NextConfig = {
+  experimental: { authInterrupts: true },
   allowedDevOrigins: ["10.1.1.35"],
   images: {
     remotePatterns: [
@@ -54,4 +56,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()
+  ? withSentryConfig(nextConfig, {
+      telemetry: false,
+      sourcemaps: { upload: false, injectDebugIds: false },
+    })
+  : nextConfig;
