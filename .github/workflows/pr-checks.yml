@@ -16,6 +16,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  preview-cli:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned AWS CLI for Gen 3
+        run: bash scripts/setup-gen3-cli.sh
+
+      - name: Verify Gen 3 commands without credentials
+        run: |
+          aws --version
+          aws amplifygen3 env get help > /dev/null
+          aws amplifygen3 deploy help > /dev/null
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 20

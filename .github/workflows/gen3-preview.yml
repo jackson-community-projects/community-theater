@@ -36,8 +36,10 @@ jobs:
         run: |
           sha256sum --check infra/preview-backend.sha256
           npm ci --ignore-scripts
-      - name: Check the runner supports Gen 3
-        run: aws amplifygen3 help > /dev/null
+      - name: Install pinned AWS CLI for Gen 3
+        run: bash scripts/setup-gen3-cli.sh
+      - name: Verify Gen 3 support before AWS sign-in
+        run: aws amplifygen3 deploy help > /dev/null
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::704834316561:role/CommunityTheaterGitHubPreview
