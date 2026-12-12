@@ -1,5 +1,6 @@
 "use server";
 
+import { previewDirectory } from "@/lib/auth/preview-directory";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
@@ -14,6 +15,7 @@ export type StaffInviteActionState = {
   expiresInHours?: number;
   inviteEmailHref?: string;
   inviteUrl?: string;
+  sent?: boolean;
 };
 
 function getBaseUrlFromHeaders(headersList: Awaited<ReturnType<typeof headers>>) {
@@ -44,6 +46,16 @@ export async function createStaffInviteFromSettingsAction(
       expiresInHours,
       error: "Only signed-in administrators can create staff invites.",
     };
+  }
+
+  if (process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1") {
+    try {
+      await previewDirectory({ action: "invite", email });
+      revalidatePath("/admin/settings");
+      return { email, sent: true };
+    } catch {
+      return { email, error: "Invitation failed. Check the email and existing staff list before retrying." };
+    }
   }
 
   const signupSecret = getStaffSignupSecret();
@@ -116,7 +128,14 @@ export async function createStaffInviteFromSettingsAction(
   };
 }
 
+export async function changeStaffAccess(action: "disable" | "enable", username: string) {
+  if (action !== "disable" && action !== "enable") throw new Error("Invalid action");
+  await previewDirectory({ action, username });
+  revalidatePath("/admin/settings");
+}
+
 export async function removeStaffUserAction(username: string) {
+  if (process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1") throw new Error("Use disable instead");
   const session = await getStaffSession();
   const staffUsers = await listStaffUsers();
   const ownerUsers = staffUsers.filter((user) => user.isOwner);
@@ -151,6 +170,11 @@ export async function removeStaffUserAction(username: string) {
 }
 
 export async function setStaffOwnerStatusAction(username: string, isOwner: boolean) {
+  if (process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1") {
+    await previewDirectory({ action: isOwner ? "promote" : "demote", username });
+    revalidatePath("/admin/settings");
+    return;
+  }
   const session = await getStaffSession();
   const staffUsers = await listStaffUsers();
   const ownerUsers = staffUsers.filter((user) => user.isOwner);

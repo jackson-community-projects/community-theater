@@ -26,6 +26,7 @@ import { BootstrapInviteForm } from "@/components/auth/bootstrap-invite-form";
 
 type FormMode =
   | "signIn"
+  | "choosePassword"
   | "forgotPasswordRequest"
   | "forgotPasswordConfirm"
   | "mfaChallenge"
@@ -134,6 +135,9 @@ export function SignInForm({
   ) {
     recordStaff(formMode, nextStep.signInStep === "DONE" ? "success" : "challenge");
     switch (nextStep.signInStep) {
+      case "CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED":
+        setFormMode("choosePassword");
+        return;
       case "DONE":
         markBootstrapComplete();
         router.replace("/admin");
@@ -356,7 +360,7 @@ export function SignInForm({
             </CardTitle>
             <CardDescription>
               {process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1"
-                ? "Preview only. Choose “Forgot your password?” to set a separate password here. Your live login will stay the same."
+                ? "Preview only. New invitees can use their temporary password. Migrated staff can choose “Forgot your password?” to get started."
                 : "Staff access is limited to invited theater accounts."}
             </CardDescription>
           </CardHeader>
@@ -411,6 +415,29 @@ export function SignInForm({
               </form>
             ) : null}
 
+            {formMode === "choosePassword" && (
+              <form className="flex flex-col gap-4" onSubmit={async event => {
+                event.preventDefault();
+                const password = String(new FormData(event.currentTarget).get("password") ?? "");
+                setIsPending(true);
+                setError(null);
+                try {
+                  const result = await confirmSignIn({ challengeResponse: password });
+                  await handleNextSignInStep(result.nextStep);
+                } catch {
+                  setError("Unable to set your password. Check the requirements or sign in again.");
+                } finally {
+                  setIsPending(false);
+                }
+              }}>
+                <label>Choose a permanent password
+                  <Input name="password" type="password" autoComplete="new-password" required minLength={8} />
+                </label>
+                <p>Use at least eight characters, including uppercase, lowercase, a number and a symbol.</p>
+                {error && <p role="alert">{error}</p>}
+                <Button type="submit" disabled={isPending}>Set password</Button>
+              </form>
+            )}
             {formMode === "forgotPasswordRequest" ? (
               <form
                 className="flex flex-col gap-4"

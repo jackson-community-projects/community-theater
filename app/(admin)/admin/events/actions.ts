@@ -1,5 +1,7 @@
 "use server";
 
+import { requireStaffAdmin } from "@/lib/auth/server";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -75,6 +77,7 @@ function revalidateEventPaths(eventId?: string) {
 }
 
 export async function createEventAction(formData: FormData) {
+  await requireStaffAdmin();
   const title = getString(formData, "title");
   const slug = getString(formData, "slug");
   const theaterId = getString(formData, "theaterId");
@@ -139,6 +142,7 @@ export async function createEventAction(formData: FormData) {
 }
 
 export async function updateEventAction(formData: FormData) {
+  await requireStaffAdmin();
   const id = getString(formData, "id");
   const title = getString(formData, "title");
   const slug = getString(formData, "slug");
@@ -217,6 +221,7 @@ export async function updateEventAction(formData: FormData) {
 }
 
 export async function deleteEventAction(formData: FormData) {
+  await requireStaffAdmin();
   const id = getString(formData, "id");
 
   if (!id) {

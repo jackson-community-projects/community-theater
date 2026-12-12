@@ -1,5 +1,7 @@
 "use server";
 
+import { requireStaffAdmin } from "@/lib/auth/server";
+
 import { recordStaff } from "@/lib/monitoring";
 import { randomUUID } from "node:crypto";
 
@@ -156,6 +158,7 @@ function revalidateBookingPaths(params: {
 }
 
 export async function createBookingAction(formData: FormData) {
+  await requireStaffAdmin();
   const {
     badge,
     effectiveStatus,
@@ -229,6 +232,7 @@ export async function createBookingAction(formData: FormData) {
 }
 
 export async function updateBookingAction(bookingId: string, formData: FormData) {
+  await requireStaffAdmin();
   if (!bookingId) {
     throw new Error("Missing booking id.");
   }
@@ -310,6 +314,7 @@ export async function updateBookingAction(bookingId: string, formData: FormData)
 }
 
 export async function deleteBookingAction(formData: FormData) {
+  await requireStaffAdmin();
   const bookingId = getString(formData, "id");
 
   if (!bookingId) {

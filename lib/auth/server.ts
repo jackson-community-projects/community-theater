@@ -210,6 +210,11 @@ function createGravatarUrl(email: string | null) {
   return `https://www.gravatar.com/avatar/${hash}?d=404&s=256`;
 }
 
+export async function requireStaffAdmin() {
+  const session = await getStaffSession();
+  if (!session.isAuthenticated || !session.isAdmin) throw new Error("Staff access required");
+}
+
 export async function getStaffSession(): Promise<StaffSession> {
   if (isE2ETestMode()) {
     return {

@@ -36,7 +36,7 @@ const navItems = [
   { href: "/admin/events", label: "Events", icon: Ticket },
   { href: "/admin/concessions", label: "Concessions", icon: Popcorn },
   { href: "/admin/settings", label: "Settings", icon: Settings },
-].filter(({ href }) => !staffPreview || href !== "/admin/settings");
+];
 
 export function AdminShell({
   children,
@@ -183,7 +183,7 @@ export function AdminShell({
           {staffPreview && pathname !== "/admin/account" && (
             <p className="mb-6 rounded-lg border bg-muted px-4 py-3 text-sm">
               Gen 3 preview · You’re viewing a separate copy of the catalog.
-              Use the live site for changes. Imports, uploads and server form submissions are disabled here.
+              Changes stay in preview. Staff invitations send real email.
             </p>
           )}
           <Suspense fallback={null}>

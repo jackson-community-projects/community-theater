@@ -1,3 +1,4 @@
+import { requireStaffAdmin } from "@/lib/auth/server";
 import Link from "next/link";
 
 import { searchTmdbImportCandidates } from "@/lib/admin";
@@ -10,6 +11,7 @@ export default async function NewMoviePage({
 }: {
   searchParams: Promise<{ query?: string }>;
 }) {
+  await requireStaffAdmin();
   const { query = "" } = await searchParams;
   const trimmedQuery = query.trim();
   const candidates =

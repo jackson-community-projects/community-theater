@@ -7,6 +7,7 @@ const stages = [
   "mfaChallenge",
   "mfaSelection",
   "forgotPasswordRequest",
+  "choosePassword",
   "forgotPasswordConfirm",
   "session",
   "attributes",

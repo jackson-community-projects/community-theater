@@ -31,7 +31,7 @@ export function StaffInviteForm() {
         />
       </label>
 
-      <details className="group">
+      {process.env.NEXT_PUBLIC_STAFF_PREVIEW !== "1" && <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-3 text-sm font-semibold text-primary">
           <span className="transition-transform group-open:rotate-90">{">"}</span>
           <span className="flex-1 border-t border-primary/35" />
@@ -54,7 +54,8 @@ export function StaffInviteForm() {
             Default is 24 hours. Only open this if you need a shorter or longer invite window.
           </p>
         </div>
-      </details>
+      </details>}
+      {state.sent && <p role="status">Invitation sent to {state.email}.</p>}
 
       {state.error ? (
         <p className="text-sm text-destructive">{state.error}</p>
@@ -84,7 +85,7 @@ export function StaffInviteForm() {
 
       <div className="flex justify-end">
         <Button type="submit" disabled={isPending}>
-          {isPending ? "Creating invite..." : "Create invite"}
+          {isPending ? "Creating invite..." : process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1" ? "Email invitation" : "Create invite"}
         </Button>
       </div>
     </form>

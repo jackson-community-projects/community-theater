@@ -1,4 +1,6 @@
-import { App, CfnOutput, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { Runtime } from "aws-cdk-lib/aws-lambda";
+import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
+import { App, Duration, CfnOutput, RemovalPolicy, Stack } from "aws-cdk-lib";
 import { CfnIdentityPool, CfnIdentityPoolRoleAttachment, UserPool } from "aws-cdk-lib/aws-cognito";
 import { Effect, FederatedPrincipal, PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
 import { BlockPublicAccess, Bucket, BucketEncryption, HttpMethods, ObjectOwnership } from "aws-cdk-lib/aws-s3";
@@ -51,7 +53,7 @@ const media = new Bucket(stack, "TheaterMedia", {
       "https://historicstate.theater",
       "https://www.historicstate.theater",
     ],
-    allowedMethods: [HttpMethods.GET, HttpMethods.HEAD],
+    allowedMethods: [HttpMethods.GET, HttpMethods.HEAD, HttpMethods.PUT, HttpMethods.POST, HttpMethods.DELETE],
     allowedHeaders: ["*"],
     exposedHeaders: ["ETag"],
   }],
@@ -64,6 +66,27 @@ for (const reader of [guest, member]) {
     resources: prefixes.map(prefix => media.arnForObjects(`${prefix}/*`)),
   }));
 }
+// Cognito identity IDs isolate individual avatars. Version deletes stay denied.
+const avatar = media.arnForObjects("avatars/${cognito-identity.amazonaws.com:sub}/*");
+member.addToPolicy(new PolicyStatement({ actions: ["s3:GetObject"], resources: [avatar] }));
+member.addToPolicy(new PolicyStatement({
+  actions: ["s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
+  resources: [avatar, ...["theaters", "events", "venue-items"].map(key => media.arnForObjects(`${key}/*`))],
+}));
+
+const directory = new NodejsFunction(stack, "StaffManagement", {
+  functionName: "community-theater-directory-operations",
+  runtime: Runtime.NODEJS_24_X,
+  entry: "infra/staff-directory.ts",
+  environment: { STAFF_POOL: staff.userPoolId, STAFF_CLIENT: staffClient },
+  timeout: Duration.seconds(15),
+});
+directory.addToRolePolicy(new PolicyStatement({
+  actions: ["ListUsers", "AdminGetUser", "AdminCreateUser", "AdminDisableUser",
+    "AdminEnableUser", "AdminUpdateUserAttributes"].map(action => `cognito-idp:${action}`),
+  resources: [staff.userPoolArn],
+}));
+directory.grantInvoke(member);
 new CfnOutput(stack, "MediaBucket", { value: media.bucketName });
 
 const api = new AmplifyData(stack, "Catalog", {

@@ -3,7 +3,7 @@
 The Gen 3 preview reads its own us-east-2 AppSync API and DynamoDB tables.
 The live Gen 2 site remains authoritative. This is a snapshot. Edits and
 deletions on either side do not propagate. The preview reads a separate versioned
-S3 bucket through read-only guest and staff media permissions. The preview authenticates against its own Cognito directory.
+S3 bucket with guest reads and scoped staff writes. The preview authenticates against its own Cognito directory.
 Do not remove the Gen 2 stack.
 
 ## Staff access
@@ -68,9 +68,10 @@ ACLs or future uploads. Keep the original bucket and its versions.
 The CDK bucket blocks public access. Its guest role can read only the
 approved media prefixes. The preview translates stored URLs from the exact
 old S3 hostname to keys for signing in the new bucket. Database records stay
-unchanged. Signed photos bypass the image optimizer. No staff write role is
-configured for the new bucket yet. Add staff access and upload CORS together
-when validating the admin site. Before domain transfer, check both snapshots
+unchanged. Signed photos bypass the image optimizer. Only authenticated identities
+can write theater, event and venue-item images and their own avatar folder.
+The app cannot delete historical object versions. Keep signup closed because
+these permissions assume every provisioned account is a staff member. Before domain transfer, check both snapshots
 again during the write freeze, including any new avatars or changed files.
 
 On the original Gen 2 main stack, the bucket and its auto-empty custom
@@ -94,12 +95,17 @@ are excluded. Do not commit generated client settings.
 The preview-only Next.js proxy allows public GET and HEAD requests and
 discourages indexing. The Danger Incorporated link opens preview sign-in.
 The protected layout checks staff access to the dashboard, theaters, screens,
-movies, schedule, events and concessions. Staff management, TMDB and
-server form submissions stay blocked. Test browsing against the snapshot. Direct Cognito
+movies, schedule, events and concessions. Next.js server actions check staff sessions and the proxy restricts POST
+requests to same-origin action calls on movies, schedules, events and settings.
+TMDB search requires staff access and the preview TMDB_BEARER_TOKEN secret.
+The directory Lambda validates the Cognito access token and current owner
+attributes before listing accounts, changing roles or sending invitations.
+Cognito sends real temporary passwords by email. Give recipients the preview
+sign-in link separately. Disable accounts instead of deleting them. Never
+test invitations with a real address without permission. Direct Cognito
 operations such as password resets and MFA setup affect the preview pool.
 The proxy is not an authorization boundary for direct AWS calls. Authorized
-staff can write to the separate GraphQL API. No staff secrets
-or Sentry upload token are provided. The production Gen 2
+staff can write to the separate GraphQL API. No shared signup secret or Sentry upload token is required for this preview. The production Gen 2
 build still uses amplify.yml. Never promote this preview to production.
 
 ## Before moving traffic
@@ -107,11 +113,11 @@ build still uses amplify.yml. Never promote this preview to production.
 1. Check plan allowances, runtime logs and recovery windows. Retain the
    original Amplify app, main branch, backend stack and last known good build.
 2. Use isolated test accounts and storage to verify Cognito sessions, admin writes,
-   S3 uploads, TMDB and Sentry. The public preview does not cover those.
+   S3 uploads, TMDB and Sentry. Recheck these on a production candidate.
 3. Prepare a protected main-only GitHub Actions workflow with repository
    and branch restricted OIDC. Serialize backend deploys. Disable the old
    automatic build before enabling a second backend deployer. Deploy the directory and catalog from CDK and generate client
-   outputs after success. Plan staff provisioning before enabling invitations. Never give pull requests deployment access.
+   outputs after success. Check staff provisioning and email delivery. Never give pull requests deployment access.
 4. Use a separate production build configuration without the preview proxy.
    Configure runtime settings and build-only source map uploads separately.
    Verify live data, staff access and telemetry on the production candidate.
