@@ -7,5 +7,5 @@ export const staffSignupPreSignUp = defineFunction({
     STAFF_SIGNUP_SECRET: secret("STAFF_SIGNUP_SECRET"),
   },
   resourceGroupName: "auth",
-  runtime: 20,
+  runtime: 24,
 });

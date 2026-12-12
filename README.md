@@ -4,10 +4,12 @@ Set `NEXT_PUBLIC_APP_NAME` to white-label the application name across the UI and
 
 ## Quick start
 
-Install dependencies and start the app:
+Use Node.js 24 for development, GitHub Actions and Amplify Hosting. With nvm, run
 
 ```bash
-npm install
+nvm install
+nvm use
+npm ci
 npm run dev
 ```
 
