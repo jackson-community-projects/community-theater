@@ -56,9 +56,24 @@ const nextConfig: NextConfig = {
   },
 };
 
+const uploadToSentry = Boolean(
+  process.env.NODE_ENV === "production" &&
+    process.env.SENTRY_AUTH_TOKEN?.trim() &&
+    process.env.SENTRY_ORG?.trim() &&
+    process.env.SENTRY_PROJECT?.trim(),
+);
+
 export default process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()
   ? withSentryConfig(nextConfig, {
       telemetry: false,
-      sourcemaps: { upload: false, injectDebugIds: false },
+      release: { create: uploadToSentry, finalize: uploadToSentry },
+      sourcemaps: {
+        upload: uploadToSentry,
+        injectDebugIds: uploadToSentry,
+        delete: true,
+      },
+      errorHandler() {
+        console.warn("Sentry build integration failed. Check releases and source maps in Sentry.");
+      },
     })
   : nextConfig;

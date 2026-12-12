@@ -72,6 +72,14 @@ For local development use the Git-ignored `.env.local` file. Never put
 an auth token in a public variable. The DSN is compiled into the app at build
 time. Clear it and rebuild to turn off reporting.
 
+For release tracking and source maps, also provide `SENTRY_ORG=danger-incorporated`,
+`SENTRY_PROJECT=community-theater`, and a private `SENTRY_AUTH_TOKEN` to the
+production build. Keep the token out of `.env.production` and browser code.
+With any of these three values missing, the DSN still enables runtime reporting.
+The build removes client source maps and keeps server maps private. If the
+Sentry plugin warns that an upload failed, check the release and its artifacts
+in Sentry even if the website deployed successfully.
+
 Start on a test branch with an isolated backend. The existing Amplify build
 also runs `ampx pipeline-deploy`, so review backend changes before deploying.
 Keep both E2E mode flags unset on every hosted branch. These flags simulate
