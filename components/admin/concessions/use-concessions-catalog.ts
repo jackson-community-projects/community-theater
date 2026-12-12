@@ -66,10 +66,10 @@ async function fetchConcessionsDataset() {
   const availabilityModel = getVenueItemAvailabilityModel(client);
 
   const [itemsResult, availabilityResult, theatersResult] = await Promise.all([
-    venueItemModel.list({ authMode: "apiKey" }),
-    availabilityModel.list({ authMode: "apiKey" }),
+    venueItemModel.list({ authMode: "userPool" }),
+    availabilityModel.list({ authMode: "userPool" }),
     client.models.Theater.list({
-      authMode: "apiKey",
+      authMode: "userPool",
       selectionSet: concessionsTheaterSelection,
     }),
   ]);
@@ -108,14 +108,14 @@ async function syncAvailabilityRows(
     ...toPersist.map((row) =>
       row.id
         ? availabilityModel.update(toVenueItemAvailabilityUpdateInput(row), {
-            authMode: "apiKey",
+            authMode: "userPool",
           })
         : availabilityModel.create(toVenueItemAvailabilityCreateInput(row), {
-            authMode: "apiKey",
+            authMode: "userPool",
           })
     ),
     ...toDelete.map((row) =>
-      availabilityModel.delete({ id: row.id! }, { authMode: "apiKey" })
+      availabilityModel.delete({ id: row.id! }, { authMode: "userPool" })
     ),
   ]);
 
@@ -131,7 +131,7 @@ async function createVenueItem(input: ConcessionsCatalogItem) {
   const venueItemModel = getVenueItemModel(client);
   const result = await venueItemModel.create(
     toVenueItemCreateInput(input),
-    { authMode: "apiKey" }
+    { authMode: "userPool" }
   );
 
   if (result.errors?.length || !result.data) {
@@ -148,7 +148,7 @@ async function updateVenueItem(input: ConcessionsCatalogItem) {
   const venueItemModel = getVenueItemModel(client);
   const result = await venueItemModel.update(
     toVenueItemUpdateInput(input),
-    { authMode: "apiKey" }
+    { authMode: "userPool" }
   );
 
   if (result.errors?.length || !result.data) {
@@ -182,7 +182,7 @@ async function toggleVenueItemActive(item: ConcessionsCatalogItem) {
       id: item.id,
       isActive: !item.isActive,
     },
-    { authMode: "apiKey" }
+    { authMode: "userPool" }
   );
 
   if (result.errors?.length) {
@@ -197,7 +197,7 @@ async function deleteVenueItem(item: ConcessionsCatalogItem) {
 
   const availabilityDeletes = item.availability
     .filter((row) => Boolean(row.id))
-    .map((row) => availabilityModel.delete({ id: row.id! }, { authMode: "apiKey" }));
+    .map((row) => availabilityModel.delete({ id: row.id! }, { authMode: "userPool" }));
 
   const availabilityResults = await Promise.all(availabilityDeletes);
   const availabilityErrors = availabilityResults.flatMap((result) => result.errors ?? []);
@@ -206,7 +206,7 @@ async function deleteVenueItem(item: ConcessionsCatalogItem) {
     throw new Error(joinErrors(availabilityErrors));
   }
 
-  const result = await venueItemModel.delete({ id: item.id }, { authMode: "apiKey" });
+  const result = await venueItemModel.delete({ id: item.id }, { authMode: "userPool" });
 
   if (result.errors?.length) {
     throw new Error(joinErrors(result.errors));
@@ -283,7 +283,7 @@ export function useConcessionsCatalog({
       const client = getAmplifyClient();
       const items = getVenueItemModel(client);
       const availability = getVenueItemAvailabilityModel(client);
-      const options = { authMode: "apiKey" } as const;
+      const options = { authMode: "userPool" } as const;
       subscriptions.push(items.onCreate(options).subscribe({ next: refresh }));
       subscriptions.push(items.onUpdate(options).subscribe({ next: refresh }));
       subscriptions.push(items.onDelete(options).subscribe({ next: refresh }));
