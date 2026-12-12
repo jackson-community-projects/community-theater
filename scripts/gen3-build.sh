@@ -12,8 +12,7 @@ if [[ "${AMPLIFY_ENVIRONMENT_NAME:-$THEATER_STAGE}" != "$THEATER_STAGE" ]]; then
 fi
 sha256sum --check infra/preview-backend.sha256
 node --import tsx scripts/preview-config.mjs amplify_outputs.json --native
-cp -n scripts/gen3-proxy.ts proxy.ts
-cmp scripts/gen3-proxy.ts proxy.ts
+node -e 'const fs = require("node:fs"); fs.copyFileSync("scripts/gen3-proxy.ts", "proxy.ts", fs.constants.COPYFILE_EXCL)'
 export NEXT_PUBLIC_GEN3_STAGE="$THEATER_STAGE"
 export NEXT_PUBLIC_APP_NAME="Community Theatre" NEXT_PUBLIC_SITE_URL="https://historicstate.theater"
 export E2E_TEST_MODE=0 NEXT_PUBLIC_E2E_TEST_MODE=0
@@ -21,6 +20,6 @@ if [[ "$THEATER_STAGE" == preview ]]; then
   unset SENTRY_AUTH_TOKEN
 fi
 # Git source archives may lack .git. Use a content identifier in that case.
-release=$(git rev-parse HEAD 2>/dev/null || find app components lib public scripts infra amplify -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha1sum | cut -d' ' -f1)
+release=$(git rev-parse HEAD 2>/dev/null || node scripts/gen3-release.mjs)
 export NEXT_PUBLIC_GEN3_RELEASE="$release" SENTRY_RELEASE="$release"
 exec npx --yes @aws-amplifygen3/adapter-nextjs@1.1.0
