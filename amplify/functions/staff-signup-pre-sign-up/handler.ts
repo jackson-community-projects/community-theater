@@ -1,18 +1,11 @@
-import { createHmac } from "node:crypto";
-
 import type { PreSignUpTriggerHandler } from "aws-lambda";
 
 import { STAFF_INVITE_METADATA_KEYS } from "../../../lib/auth/staff-invite-constants";
 import {
-  createStaffInviteSignature,
   isStaffInviteExpired,
   readInvitePayloadFromClientMetadata,
   verifyStaffInviteSignature,
 } from "../../../lib/auth/staff-invite";
-
-function secretFingerprint(secret: string) {
-  return createHmac("sha256", secret).update("fingerprint").digest("hex").slice(0, 8);
-}
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -51,20 +44,7 @@ export const handler: PreSignUpTriggerHandler = async (event) => {
   }
 
   if (!verifyStaffInviteSignature(payload, signature, secret)) {
-    const lambdaFp = secretFingerprint(secret);
-    const expectedSig = createStaffInviteSignature(payload, secret);
-    console.error(
-      "[PreSignUp] Signature mismatch diagnostics:",
-      JSON.stringify({
-        lambdaSecretFingerprint: lambdaFp,
-        payloadUsed: `${payload.email}:${payload.expiresAt}`,
-        expectedSignature: expectedSig,
-        receivedSignature: signature,
-      })
-    );
-    throw new Error(
-      `Invite signature verification failed. Lambda secret fingerprint: ${lambdaFp}. This usually means STAFF_SIGNUP_SECRET differs between Next.js (.env.local) and the Lambda (Amplify secret store). Re-run: npx ampx sandbox secret set STAFF_SIGNUP_SECRET`
-    );
+    throw new Error("Invite signature verification failed.");
   }
 
   event.response.autoConfirmUser = true;

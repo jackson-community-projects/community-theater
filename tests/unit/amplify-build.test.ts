@@ -41,6 +41,7 @@ exit "$BUILD_EXIT"
           cwd,
           encoding: "utf8",
           env: {
+            NODE_ENV: "production",
             PATH: cwd + ":/bin:/usr/bin",
             AWS_APP_ID: "test-app",
             AWS_BRANCH: branch,

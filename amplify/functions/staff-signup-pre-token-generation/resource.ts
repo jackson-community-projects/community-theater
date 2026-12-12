@@ -4,5 +4,5 @@ export const staffSignupPreTokenGeneration = defineFunction({
   name: "staff-signup-pre-token-generation",
   entry: "./handler.ts",
   resourceGroupName: "auth",
-  runtime: 20,
+  runtime: 24,
 });
