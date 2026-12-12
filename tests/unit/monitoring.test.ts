@@ -1,0 +1,43 @@
+import { expect, it, vi } from "vitest";
+import * as Sentry from "@sentry/nextjs";
+
+it("sends staff metrics, logs and sanitized errors through the SDK", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "http://public@127.0.0.1:4319/1");
+  const { options, recordStaff } = await import("@/lib/monitoring");
+  const sent: string[] = [];
+  Sentry.init({
+    ...options,
+    defaultIntegrations: false,
+    transport: () => ({
+      send: async (envelope: unknown) => {
+        sent.push(JSON.stringify(envelope));
+        return { statusCode: 200 };
+      },
+      flush: async () => true,
+    }),
+  });
+  try {
+    const secret = "private@example.org";
+    const error = Object.assign(new TypeError(secret), { digest: "987654" });
+    recordStaff("attributes", "failure", error);
+    Sentry.setContext("nextjs", {
+      router_path: "/admin/schedule/[id]",
+      request_path: secret,
+    });
+    Sentry.setUser({ email: secret });
+    Sentry.addBreadcrumb({ message: secret });
+    Sentry.captureException(error, { extra: { signature: secret } });
+    await Sentry.flush(2000);
+    const payload = sent.join("\n");
+    expect(payload).toContain("theater.staff");
+    expect(payload).toContain("Staff operation");
+    expect(payload).toContain('"stage"');
+    expect(payload).toContain("schedule");
+    expect(payload).toContain("TypeError");
+    expect(payload).toContain("987654");
+    expect(payload).not.toContain(secret);
+  } finally {
+    await Sentry.close();
+    vi.unstubAllEnvs();
+  }
+});

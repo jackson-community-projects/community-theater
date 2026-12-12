@@ -62,3 +62,40 @@ Useful references:
 - [Next.js App Router docs](https://nextjs.org/docs/app)
 - [Playwright docs](https://playwright.dev/docs/intro)
 - [Vitest docs](https://vitest.dev/guide/)
+
+## Sentry monitoring
+
+The theater uses [community-theater in Sentry](https://danger-incorporated.sentry.io/issues/?project=4512586791059456).
+Copy its [public client DSN](https://danger-incorporated.sentry.io/settings/projects/community-theater/keys/)
+into `NEXT_PUBLIC_SENTRY_DSN` in the Amplify Hosting branch's build environment.
+For local development use the Git-ignored `.env.local` file. Never put
+an auth token in a public variable. The DSN is compiled into the app at build
+time. Clear it and rebuild to turn off reporting.
+
+Start on a test branch with an isolated backend. The existing Amplify build
+also runs `ampx pipeline-deploy`, so review backend changes before deploying.
+Keep both E2E mode flags unset on every hosted branch. These flags simulate
+an owner and bypass real sign-in.
+
+1. Sign in with an approved test account and open the admin dashboard.
+2. In Sentry Logs, search for `"Staff operation"`. Look for `stage=signIn`
+   followed by `stage=admin` with `outcome=success`. Allow time for batching.
+3. In Metrics, group the `theater.staff` counter by stage and outcome.
+   These count operations, including repeated layout renders, not unique people.
+4. If someone reports a problem, ask for the approximate time and any support
+   code on screen. Look for failures in signIn, mfaChallenge, session or
+   attributes, then check for admin denied. A denial means the session lacked
+   ADMINS. Verify the staff account and its token group assignment before
+   changing access. For a rendering error, search Issues by the numeric
+   `digest` tag. Check the current schedule before repeating a failed save.
+
+The SDK records browser and server errors, selected staff logs and counters.
+Error text is reduced to known categories and selected operation names. The
+filters discard request details, staff identities, breadcrumbs and form data.
+Session Replay, performance tracing and source map uploads are off. Minified
+stack frames can limit diagnosis. A failure before the site loads, or a
+browser that blocks telemetry, can leave no client event.
+
+Run `npm test -- tests/unit/monitoring.test.ts tests/unit/admin-access.test.ts`
+to check the SDK envelopes in memory and the access-denied path without AWS
+credentials or a live Sentry project.

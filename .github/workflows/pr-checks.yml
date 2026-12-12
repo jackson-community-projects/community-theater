@@ -31,7 +31,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Lint
         run: npm run lint
@@ -52,13 +52,20 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Provide isolated Amplify settings
+        run: cp tests/fixtures/amplify-outputs.json amplify_outputs.json
 
       - name: Build
+        env:
+          E2E_TEST_MODE: "1"
+          NEXT_PUBLIC_E2E_TEST_MODE: "1"
         run: npm run build
 
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.59 cannot install Chromium dependencies on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     if: github.event.pull_request.draft == false
 
@@ -73,7 +80,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Coverage
         run: |
@@ -100,6 +107,9 @@ jobs:
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+
+      - name: Provide isolated Amplify settings
+        run: cp tests/fixtures/amplify-outputs.json amplify_outputs.json
 
       - name: End-to-end tests
         run: npm run test:e2e

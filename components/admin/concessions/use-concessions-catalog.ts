@@ -222,7 +222,8 @@ export function useConcessionsCatalog({
 }) {
   const [data, setData] = useState(initialData);
   const [error, setError] = useState<string | null>(initialError);
-  const [isLoading, setIsLoading] = useState(initialData.items.length === 0 && !initialError);
+  const needsInitialFetch = !initialData.items.length && !initialData.theaters.length && !initialError;
+  const [isLoading, setIsLoading] = useState(needsInitialFetch);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -247,31 +248,30 @@ export function useConcessionsCatalog({
   }
 
   useEffect(() => {
-    if (initialData.items.length || initialData.theaters.length || initialError) {
-      return;
-    }
+    if (!needsInitialFetch) return;
 
-    void refreshData();
-  }, [initialData.items.length, initialData.theaters.length, initialError]);
+    let cancelled = false;
+    fetchConcessionsDataset()
+      .then((nextData) => {
+        if (!cancelled) setData(nextData);
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled) {
+          setError(cause instanceof Error ? cause.message : "Unable to load concessions data.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [needsInitialFetch]);
 
   useEffect(() => {
-    const client = getAmplifyClient();
     let cancelled = false;
-
-    let venueItemModel: typeof client.models.VenueItem;
-    let availabilityModel: typeof client.models.VenueItemAvailability;
-
-    try {
-      venueItemModel = getVenueItemModel(client);
-      availabilityModel = getVenueItemAvailabilityModel(client);
-    } catch (subscriptionError) {
-      setError(
-        subscriptionError instanceof Error
-          ? subscriptionError.message
-          : "Unable to start concessions subscriptions."
-      );
-      return;
-    }
+    const subscriptions: { unsubscribe(): void }[] = [];
 
     const refresh = () => {
       if (!cancelled) {
@@ -279,14 +279,24 @@ export function useConcessionsCatalog({
       }
     };
 
-    const subscriptions = [
-      venueItemModel.onCreate({ authMode: "apiKey" }).subscribe({ next: refresh }),
-      venueItemModel.onUpdate({ authMode: "apiKey" }).subscribe({ next: refresh }),
-      venueItemModel.onDelete({ authMode: "apiKey" }).subscribe({ next: refresh }),
-      availabilityModel.onCreate({ authMode: "apiKey" }).subscribe({ next: refresh }),
-      availabilityModel.onUpdate({ authMode: "apiKey" }).subscribe({ next: refresh }),
-      availabilityModel.onDelete({ authMode: "apiKey" }).subscribe({ next: refresh }),
-    ];
+    async function subscribe() {
+      const client = getAmplifyClient();
+      const items = getVenueItemModel(client);
+      const availability = getVenueItemAvailabilityModel(client);
+      const options = { authMode: "apiKey" } as const;
+      subscriptions.push(items.onCreate(options).subscribe({ next: refresh }));
+      subscriptions.push(items.onUpdate(options).subscribe({ next: refresh }));
+      subscriptions.push(items.onDelete(options).subscribe({ next: refresh }));
+      subscriptions.push(availability.onCreate(options).subscribe({ next: refresh }));
+      subscriptions.push(availability.onUpdate(options).subscribe({ next: refresh }));
+      subscriptions.push(availability.onDelete(options).subscribe({ next: refresh }));
+    }
+
+    subscribe().catch((cause: unknown) => {
+      if (!cancelled) {
+        setError(cause instanceof Error ? cause.message : "Unable to start concessions subscriptions.");
+      }
+    });
 
     return () => {
       cancelled = true;
