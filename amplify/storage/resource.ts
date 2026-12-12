@@ -3,6 +3,8 @@ import { defineStorage } from '@aws-amplify/backend';
 export const storage = defineStorage({
   name: 'theaterMedia',
   isDefault: true,
+  keepOnDelete: process.env.AWS_BRANCH === 'main',
+  versioned: process.env.AWS_BRANCH === 'main',
   access: (allow) => ({
     'posters/*': [
       allow.guest.to(['read']),
@@ -25,7 +27,7 @@ export const storage = defineStorage({
       allow.authenticated.to(['read', 'write', 'delete']),
     ],
     'venue-items/*': [
-      allow.guest.to(['read', 'write', 'delete']),
+      allow.guest.to(['read']),
       allow.authenticated.to(['read', 'write', 'delete']),
     ],
     'avatars/{entity_id}/*': [

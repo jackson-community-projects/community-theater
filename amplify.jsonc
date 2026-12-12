@@ -1,0 +1,12 @@
+{
+  "name": "community-theater",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "test -f proxy.ts && cp catalog-client.json amplify_outputs.json && NEXT_PUBLIC_STAFF_PREVIEW=1 NEXT_PUBLIC_APP_NAME='Community Theatre' NEXT_PUBLIC_SITE_URL=https://historicstate.theater npx --yes @aws-amplifygen3/adapter-nextjs@1.1.0",
+    "output_directory": ".amplify"
+  }
+}

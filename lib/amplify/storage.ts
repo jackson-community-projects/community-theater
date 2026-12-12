@@ -1,4 +1,5 @@
 import { amplifyStorageConfig } from "@/lib/amplify/runtime-config";
+import { isCopiedMedia } from "./media.mjs";
 
 const storage = amplifyStorageConfig;
 
@@ -31,7 +32,7 @@ export function getAmplifyStoragePathFromUrl(url?: string | null) {
   try {
     const parsed = new URL(url);
 
-    if (parsed.hostname !== amplifyStoragePublicHostname) {
+    if (parsed.hostname !== amplifyStoragePublicHostname && !isCopiedMedia(parsed, amplifyStorageBucketName)) {
       return null;
     }
 

@@ -26,6 +26,7 @@ import { getUserInitials } from "@/lib/auth/profile";
 import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
+const staffPreview = process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1";
 const navItems = [
   { href: "/", label: "Back to website", icon: ArrowLeft },
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -179,6 +180,12 @@ export function AdminShell({
         </header>
 
         <main className="px-4 py-8 sm:px-6 lg:px-8">
+          {staffPreview && pathname !== "/admin/account" && (
+            <p className="mb-6 rounded-lg border bg-muted px-4 py-3 text-sm">
+              Gen 3 preview · You’re viewing a separate copy of the catalog.
+              Changes stay in preview. Staff invitations send real email.
+            </p>
+          )}
           <Suspense fallback={null}>
             <AdminNotice />
           </Suspense>

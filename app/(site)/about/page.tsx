@@ -139,6 +139,7 @@ export default async function AboutPage() {
                 <div className="relative mb-6 aspect-[3/4] overflow-hidden">
                   <Image
                     src={event.image}
+                    unoptimized={event.image.includes("X-Amz-Signature=")}
                     alt={event.title}
                     fill
                     sizes="(max-width: 1024px) 100vw, 33vw"
@@ -176,6 +177,7 @@ export default async function AboutPage() {
               <div className="relative aspect-square w-full overflow-hidden md:w-1/2">
                 <Image
                   src={theater.heroImage}
+                  unoptimized={theater.heroImage.includes("X-Amz-Signature=")}
                   alt={theater.name}
                   fill
                   sizes="(max-width: 768px) 100vw, 25vw"

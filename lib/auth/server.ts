@@ -1,6 +1,8 @@
 import { recordStaff } from "@/lib/monitoring";
 import { createHash } from "node:crypto";
 
+import { cache } from "react";
+import { forGuestRender } from "./guest-provider";
 import { cookies } from "next/headers";
 import {
   AdminDeleteUserCommand,
@@ -137,30 +139,28 @@ export async function runWithAuthServerContext<Result>(
   );
 }
 
-export async function runWithGuestServerContext<Result>(
-  operation: Parameters<typeof runWithAmplifyServerContext<Result>>[2]
-) {
+// React discards this cache after each server render. Staff contexts above
+// always use their own cookies and never access this provider.
+const guestAuthForRender = cache(() => {
   if (!config.Auth) {
     throw new Error("Amplify Auth is not configured.");
   }
 
-  const keyValueStorage = createKeyValueStorageFromCookieStorageAdapter(
+  const storage = createKeyValueStorageFromCookieStorageAdapter(
     createEmptyCookieStorageAdapter()
   );
+  return {
+    tokenProvider: createUserPoolsTokenProvider(config.Auth, storage),
+    credentialsProvider: forGuestRender(
+      createAWSCredentialsAndIdentityIdProvider(config.Auth, storage)
+    ),
+  };
+});
 
-  return runWithAmplifyServerContext(
-    config,
-    {
-      Auth: {
-        tokenProvider: createUserPoolsTokenProvider(config.Auth, keyValueStorage),
-        credentialsProvider: createAWSCredentialsAndIdentityIdProvider(
-          config.Auth,
-          keyValueStorage
-        ),
-      },
-    },
-    operation
-  );
+export async function runWithGuestServerContext<Result>(
+  operation: Parameters<typeof runWithAmplifyServerContext<Result>>[2]
+) {
+  return runWithAmplifyServerContext(config, { Auth: guestAuthForRender() }, operation);
 }
 
 function readGroupsFromSession(session: Awaited<ReturnType<typeof fetchAuthSession>>) {
@@ -208,6 +208,11 @@ function createGravatarUrl(email: string | null) {
   const hash = createHash("md5").update(normalizedEmail).digest("hex");
 
   return `https://www.gravatar.com/avatar/${hash}?d=404&s=256`;
+}
+
+export async function requireStaffAdmin() {
+  const session = await getStaffSession();
+  if (!session.isAuthenticated || !session.isAdmin) throw new Error("Staff access required");
 }
 
 export async function getStaffSession(): Promise<StaffSession> {

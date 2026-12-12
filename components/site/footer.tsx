@@ -35,13 +35,13 @@ export async function SiteFooter() {
               <p>Operated by {BUSINESS_NAME}.</p>
               <p>
                 Site by{" "}
-                <Link
+                <a
                   href="/admin/sign-in"
                   aria-label="Staff sign in"
                   className="transition-colors hover:text-[#c6b08a] focus-visible:text-[#c6b08a]"
                 >
                   Danger Incorporated
-                </Link>
+                </a>
                 .
               </p>
             </div>

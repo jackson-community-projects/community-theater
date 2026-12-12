@@ -1,6 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 
-const schema = a.schema({
+export const schema = a.schema({
   TheaterStatus: a.enum(['active', 'inactive', 'seasonal']),
   ScreenStatus: a.enum(['active', 'inactive']),
   MovieStatus: a.enum(['draft', 'comingSoon', 'nowPlaying', 'archived']),

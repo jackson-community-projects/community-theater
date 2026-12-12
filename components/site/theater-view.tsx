@@ -26,6 +26,7 @@ export function TheaterView({
         <div className="absolute inset-0">
           <Image
             src={theater.heroImage}
+            unoptimized={theater.heroImage.includes("X-Amz-Signature=")}
             alt={`${theater.name} exterior`}
             fill
             priority
@@ -168,6 +169,7 @@ export function TheaterView({
         <div className="absolute inset-0">
           <Image
             src={theater.heroImage}
+            unoptimized={theater.heroImage.includes("X-Amz-Signature=")}
             alt=""
             fill
             sizes="100vw"

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Crown, MailPlus, Trash2, UserRound } from "lucide-react";
 
-import { removeStaffUserAction, setStaffOwnerStatusAction } from "@/app/(admin)/admin/settings/actions";
+import { previewDirectory } from "@/lib/auth/preview-directory";
+import { changeStaffAccess, removeStaffUserAction, setStaffOwnerStatusAction } from "@/app/(admin)/admin/settings/actions";
 import { AdminDataTable } from "@/components/admin/data-table";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { AdminSectionCard } from "@/components/admin/section-card";
@@ -19,10 +20,12 @@ import { getStaffSession, listStaffUsers } from "@/lib/auth/server";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const [session, staffUsers] = await Promise.all([
-    getStaffSession(),
-    listStaffUsers(),
-  ]);
+  const preview = process.env.NEXT_PUBLIC_STAFF_PREVIEW === "1";
+  const session = await getStaffSession();
+  if (!session.isAuthenticated || !session.isAdmin || (preview && !session.isOwner)) {
+    return <p>Only owners can manage staff. <Link href="/admin/account">Open account</Link></p>;
+  }
+  const staffUsers = preview ? await previewDirectory({ action: "list" }) : await listStaffUsers();
   const currentEmail = session.email?.trim().toLowerCase();
   const ownerExists = staffUsers.some((user) => user.isOwner);
   const canManageOwners = session.isOwner || !ownerExists;
@@ -39,7 +42,7 @@ export default async function SettingsPage() {
         <div className="flex flex-col gap-6">
           <AdminSectionCard
             title="Invite staff"
-            description="Create temporary signup links for new staff members without using the bootstrap secret."
+            description={preview ? "Cognito will email a temporary password. Share the preview sign-in address with the recipient." : "Create temporary signup links for new staff members without using the bootstrap secret."}
             action={
               <div className="rounded-lg bg-surface-container-high p-3 text-primary">
                 <MailPlus className="size-5" />
@@ -113,7 +116,7 @@ export default async function SettingsPage() {
                                   type="submit"
                                   variant="outline"
                                   size="icon-sm"
-                                  disabled={!canManageOwners || isLastOwner}
+                                  disabled={!canManageOwners || isLastOwner || (preview && isCurrentUser)}
                                   title={isLastOwner ? "Cannot demote the last owner" : "Demote from owner"}
                                   aria-label={isLastOwner ? "Cannot demote the last owner" : "Demote from owner"}
                                 >
@@ -126,7 +129,7 @@ export default async function SettingsPage() {
                                   type="submit"
                                   variant="outline"
                                   size="icon-sm"
-                                  disabled={!canManageOwners}
+                                  disabled={!canManageOwners || (preview && (!user.enabled || user.status !== "CONFIRMED"))}
                                   title="Promote to owner"
                                   aria-label="Promote to owner"
                                 >
@@ -134,7 +137,13 @@ export default async function SettingsPage() {
                                 </Button>
                               </form>
                             )}
-                            <form action={removeAction}>
+                            {preview ? (
+                              <form action={changeStaffAccess.bind(null, user.enabled ? "disable" : "enable", user.username)}>
+                                <Button type="submit" variant="outline" size="sm" disabled={isCurrentUser || user.isOwner}>
+                                  {user.enabled ? "Disable" : "Enable"}
+                                </Button>
+                              </form>
+                            ) : <form action={removeAction}>
                               <Button
                                 type="submit"
                                 variant="destructive"
@@ -157,7 +166,7 @@ export default async function SettingsPage() {
                               >
                                 <Trash2 />
                               </Button>
-                            </form>
+                            </form>}
                           </div>
                         </TableCell>
                       </TableRow>

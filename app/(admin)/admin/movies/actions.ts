@@ -1,5 +1,7 @@
 "use server";
 
+import { requireStaffAdmin } from "@/lib/auth/server";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -41,6 +43,7 @@ function revalidateMoviePaths(movieId?: string) {
 }
 
 export async function updateMovieAction(formData: FormData) {
+  await requireStaffAdmin();
   const id = getString(formData, "id");
   const slug = getString(formData, "slug");
   const title = getString(formData, "title");
@@ -149,6 +152,7 @@ export async function updateMovieAction(formData: FormData) {
 }
 
 export async function deleteMovieAction(formData: FormData) {
+  await requireStaffAdmin();
   const id = getString(formData, "id");
 
   if (!id) {
@@ -211,6 +215,7 @@ export async function deleteMovieAction(formData: FormData) {
 }
 
 export async function syncMovieFromTmdbAction(formData: FormData) {
+  await requireStaffAdmin();
   const id = getString(formData, "id");
 
   if (!id) {
