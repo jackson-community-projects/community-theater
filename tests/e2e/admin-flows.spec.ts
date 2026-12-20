@@ -181,6 +181,42 @@ test("imports, edits, and deletes a movie", async ({ page }) => {
   await expect(page.getByText(updatedTitle)).toHaveCount(0);
 });
 
+test("keeps booking details when a showtime is missing on create or edit", async ({ page }) => {
+  await page.goto("/admin/schedule/new");
+  await expect(page.locator('[data-e2e-ready="true"]')).toBeVisible();
+
+  const start = page.locator('input[name="runStartsOn"]');
+  const note = page.locator('textarea[name="note"]');
+  const friday = page.locator('input[name="showtime-Friday"]');
+  const create = page.getByRole("button", { name: "Create Booking" });
+  const warning = page.getByRole("alert").filter({ hasText: "Add at least one showtime" });
+
+  await start.fill("2027-01-08");
+  await page.locator('input[name="runEndsOn"]').fill("2027-01-10");
+  await note.fill("Open doors early");
+  await create.click();
+  await expect(warning).toHaveText("Add at least one showtime on Friday, Saturday, or Sunday.");
+  await expect(friday).toBeFocused();
+  await expect(start).toHaveValue("2027-01-08");
+  await expect(note).toHaveValue("Open doors early");
+
+  await friday.fill("7:00 PM");
+  await expect(warning).toHaveCount(0);
+  await create.click();
+  await expect(page.getByRole("heading", { name: "Edit booking" })).toBeVisible();
+  await expect(friday).toHaveValue("7:00 PM");
+  await expect(note).toHaveValue("Open doors early");
+
+  await friday.fill(" ,  , ");
+  await note.fill("Keep this edit");
+  await page.getByRole("button", { name: "Save Booking" }).click();
+  await expect(warning).toBeVisible();
+  await expect(note).toHaveValue("Keep this edit");
+  await page.reload();
+  await expect(friday).toHaveValue("7:00 PM");
+  await expect(note).toHaveValue("Open doors early");
+});
+
 test("imports a movie and creates, edits, and deletes a booking", async ({
   page,
 }) => {

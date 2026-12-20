@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useActionState, useMemo, useState, type SubmitEvent } from "react";
 
 import type { AdminBooking, AdminMovie, AdminScreen, AdminTheater } from "@/lib/admin";
+import { bookingDays, parseBookingFormData, type BookingFormError } from "@/lib/admin/booking-form";
 import { AdminSectionCard } from "@/components/admin/section-card";
 import { useHydratedFlag } from "@/components/admin/use-hydrated-flag";
 import {
@@ -61,7 +62,7 @@ export function AdminBookingForm({
   screens: AdminScreen[];
   movies: AdminMovie[];
   booking?: AdminBooking | null;
-  action?: (formData: FormData) => void | Promise<void>;
+  action?: (previous: BookingFormError | null, formData: FormData) => Promise<BookingFormError>;
   deleteAction?: (formData: FormData) => void | Promise<void>;
   defaultMovieId?: string;
 }) {
@@ -81,14 +82,48 @@ export function AdminBookingForm({
   const selectedScreen =
     screensForTheater.find((screen) => screen.id === effectiveScreenId) ?? null;
   const selectedTheater = theaters.find((theater) => theater.id === theaterId) ?? null;
-  const selectedMovieId =
+  const initialMovieId =
     booking
       ? movies.find((movie) => movie.slug === booking.movieSlug)?.id ?? movies[0]?.id ?? ""
       : defaultMovieId && movies.some((movie) => movie.id === defaultMovieId)
         ? defaultMovieId
         : movies[0]?.id ?? "";
+  const [selectedMovieId, setSelectedMovieId] = useState(initialMovieId);
   const isHydrated = useHydratedFlag();
   const defaultRunWindow = useMemo(() => getDefaultRunWindow(), []);
+  const [serverError, submit] = useActionState<BookingFormError | null, FormData>(
+    action ?? (() => null),
+    null
+  );
+  const [clientError, setClientError] = useState<BookingFormError | null>(null);
+  const problem = clientError ?? serverError;
+  const missingShowtimes = problem?.field.startsWith("showtime-");
+
+  function errorProps(field: BookingFormError["field"]) {
+    return problem?.field === field
+      ? { "aria-invalid": true, "aria-describedby": "booking-error" } as const
+      : {};
+  }
+
+  function validateBeforeSubmit(event: SubmitEvent<HTMLFormElement>) {
+    const form = event.currentTarget;
+    const result = parseBookingFormData(new FormData(form));
+    if ("error" in result) {
+      // Keep the uncontrolled fields intact instead of letting React reset the form.
+      event.preventDefault();
+      setClientError(result);
+      const input = form.elements.namedItem(result.field);
+      if (input instanceof HTMLElement) input.focus();
+    } else {
+      setClientError(null);
+    }
+  }
+
+  const warning = problem && (
+    <p id="booking-error" role="alert" className="mb-4 text-sm font-medium text-destructive">
+      {problem.error}
+    </p>
+  );
 
   const formSections = (
     <>
@@ -105,10 +140,12 @@ export function AdminBookingForm({
         title="Run Details"
         description="Define the theater, screen, movie, and window for this booking."
       >
+        {!missingShowtimes && warning}
         <AdminFieldGrid>
           <AdminField label="Theater">
             <AdminSelect
               name="theaterId"
+              {...errorProps("theaterId")}
               value={theaterId}
               onChange={(event) => {
                 const nextTheaterId = event.target.value;
@@ -140,6 +177,7 @@ export function AdminBookingForm({
           >
             <AdminSelect
               name="screenId"
+              {...errorProps("screenId")}
               value={effectiveScreenId}
               onChange={(event) => setScreenId(event.target.value)}
             >
@@ -151,7 +189,12 @@ export function AdminBookingForm({
             </AdminSelect>
           </AdminField>
           <AdminField label="Movie">
-            <AdminSelect name="movieId" defaultValue={selectedMovieId}>
+            <AdminSelect
+              name="movieId"
+              {...errorProps("movieId")}
+              value={selectedMovieId}
+              onChange={(event) => setSelectedMovieId(event.target.value)}
+            >
               {movies.map((movie) => (
                 <option key={movie.id} value={movie.id}>
                   {movie.title}
@@ -160,7 +203,7 @@ export function AdminBookingForm({
             </AdminSelect>
           </AdminField>
           <AdminField label="Status">
-            <AdminSelect name="status" defaultValue={booking?.status ?? "draft"}>
+            <AdminSelect name="status" {...errorProps("status")} defaultValue={booking?.status ?? "draft"}>
               <option value="draft">Draft</option>
               <option value="published">Published</option>
               <option value="archived">Archived</option>
@@ -169,6 +212,7 @@ export function AdminBookingForm({
           <AdminField label="Run Start Date">
             <AdminInput
               name="runStartsOn"
+              {...errorProps("runStartsOn")}
               type="date"
               defaultValue={booking?.runStartsOn ?? defaultRunWindow.runStartsOn}
             />
@@ -176,6 +220,7 @@ export function AdminBookingForm({
           <AdminField label="Run End Date">
             <AdminInput
               name="runEndsOn"
+              {...errorProps("runEndsOn")}
               type="date"
               defaultValue={booking?.runEndsOn ?? defaultRunWindow.runEndsOn}
             />
@@ -199,31 +244,25 @@ export function AdminBookingForm({
 
       <AdminSectionCard
         title="Recurring Showtimes"
-        description="Define the weekly pattern for this booking."
+        description="Enter a time for at least one day within the run dates. Separate multiple times with commas."
       >
+        {missingShowtimes && warning}
         <div className="grid gap-5 md:grid-cols-2">
-          {[
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-            "Sunday",
-          ].map((day) => {
+          {bookingDays.map((day) => {
             const entry = booking?.showtimes.find((showtime) => showtime.day === day);
             return (
-              <div key={day} className="rounded-lg bg-surface-container-high p-4">
-                <p className="font-sans text-[10px] uppercase tracking-[0.22em] text-primary">
+              <label key={day} className="rounded-lg bg-surface-container-high p-4">
+                <span className="font-sans text-[10px] uppercase tracking-[0.22em] text-primary">
                   {day}
-                </p>
+                </span>
                 <AdminInput
                   name={`showtime-${day}`}
+                  {...errorProps(`showtime-${day}`)}
                   className="mt-3"
                   defaultValue={entry?.times.join(", ") ?? ""}
                   placeholder="2:00 PM, 7:00 PM"
                 />
-              </div>
+              </label>
             );
           })}
         </div>
@@ -283,7 +322,26 @@ export function AdminBookingForm({
 
   return (
     <div className="flex flex-col gap-8" data-e2e-ready={isHydrated ? "true" : undefined}>
-      <form action={action} className="flex flex-col gap-8">
+      <form
+        action={submit}
+        onSubmit={validateBeforeSubmit}
+        onChange={(event) => {
+          if (!clientError) return;
+          const result = parseBookingFormData(new FormData(event.currentTarget));
+          if (!("error" in result)) {
+            setClientError(null);
+          } else if (result.field !== clientError.field || result.error !== clientError.error) {
+            setClientError(result);
+          }
+        }}
+        onReset={() => {
+          setClientError(null);
+          setTheaterId(initialTheaterId);
+          setScreenId(booking?.screenId ?? "");
+          setSelectedMovieId(initialMovieId);
+        }}
+        className="flex flex-col gap-8"
+      >
         {formSections}
         <div className="flex flex-col gap-4 rounded-lg bg-surface-container-high p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
