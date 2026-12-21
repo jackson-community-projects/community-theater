@@ -27,7 +27,7 @@ import {
 } from "@/lib/data/tmdb";
 import { isE2ETestMode } from "@/lib/e2e/config";
 import { tmdbMovieFixtures } from "@/lib/data/tmdb-fixtures";
-import type { Schema } from "@/amplify/data/resource";
+import type { Schema } from "@/infra/schema";
 
 type AdminMovieStatus =
   | "now-playing"

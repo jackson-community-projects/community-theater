@@ -13,8 +13,7 @@ export default function ForbiddenPage() {
           Your account is signed in, but it is not approved for admin access.
         </h1>
         <p className="max-w-md text-sm text-muted-foreground">
-          Ask a theater administrator to invite you through the staff setup flow
-          so your account can be added to the admin group.
+          Ask a theater owner to review your staff access.
         </p>
         <Button asChild>
           <Link href="/admin/sign-in">Return to sign in</Link>

@@ -1,4 +1,4 @@
-import type { Schema } from "@/amplify/data/resource";
+import type { Schema } from "@/infra/schema";
 import { CONCESSION_ITEM_PLACEHOLDER_IMAGE } from "@/lib/concessions";
 
 export const catalogItemTypes = [

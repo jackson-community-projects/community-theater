@@ -6,7 +6,7 @@ const hash = createHash("sha256");
 function add(path) {
   hash.update(path + "\0").update(readFileSync(path)).update("\0");
 }
-for (const dir of ["app", "components", "lib", "public", "scripts", "infra", "amplify"]) {
+for (const dir of ["app", "components", "lib", "public", "scripts", "infra"]) {
   const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
   for (const file of entries.filter(e => e.isFile()).map(e => e.parentPath + "/" + e.name).sort()) {
     add(file);

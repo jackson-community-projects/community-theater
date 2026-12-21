@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { generateModelsSync } from "@aws-amplify/graphql-generator";
-import { schema } from "../amplify/data/resource.ts";
+import { schema } from "../infra/schema.ts";
 import { nativeCatalog, previewCatalog } from "./preview-catalog.mjs";
 
 const generated = generateModelsSync({ schema: schema.transform().schema, target: "introspection" });

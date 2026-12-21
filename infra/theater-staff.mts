@@ -10,7 +10,7 @@ const stack = new Stack(new App(), "CommunityTheaterDirectory", {
 });
 const claims = new NodejsFunction(stack, "StaffClaims", {
   runtime: Runtime.NODEJS_24_X,
-  entry: "amplify/functions/staff-signup-pre-token-generation/handler.ts",
+  entry: "infra/staff-claims.ts",
   handler: "handler",
 });
 const staff = new UserPool(stack, "Directory", {

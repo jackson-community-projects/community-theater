@@ -1,4 +1,4 @@
-import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
+import { type ClientSchema, a } from '@aws-amplify/data-schema';
 
 export const schema = a.schema({
   TheaterStatus: a.enum(['active', 'inactive', 'seasonal']),
@@ -236,10 +236,3 @@ export const schema = a.schema({
 });
 
 export type Schema = ClientSchema<typeof schema>;
-
-export const data = defineData({
-  schema,
-  authorizationModes: {
-    defaultAuthorizationMode: 'userPool',
-  },
-});
