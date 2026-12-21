@@ -1,7 +1,7 @@
 import { generateClient } from "aws-amplify/data/server";
 import { getUrl, remove } from "aws-amplify/storage/server";
 
-import type { Schema } from "@/amplify/data/resource";
+import type { Schema } from "@/infra/schema";
 import { amplifyConfig } from "@/lib/amplify/runtime-config";
 import {
   createMockRecord,

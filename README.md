@@ -1,4 +1,6 @@
-This is a [Next.js](https://nextjs.org) starter for the Community Theater site.
+# Community Theater
+
+The theater runs Next.js on Amplify Gen 3. See [deployment and recovery](GEN3.md) for details.
 
 Set `NEXT_PUBLIC_APP_NAME` to white-label the application name across the UI and metadata.
 
@@ -10,8 +12,11 @@ Use Node.js 24 for development, GitHub Actions and Amplify Hosting. With nvm, ru
 nvm install
 nvm use
 npm ci
-npm run dev
+cp -n tests/fixtures/amplify-outputs.json amplify_outputs.json
+E2E_TEST_MODE=1 NEXT_PUBLIC_E2E_TEST_MODE=1 npm run dev -- --hostname 127.0.0.1
 ```
+
+This local fixture simulates a signed-in owner. Use it only on loopback in a clean checkout. For real authentication tests, supply isolated backend outputs and omit both test flags.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
@@ -27,7 +32,7 @@ TMDB_BEARER_TOKEN=your_tmdb_bearer_token
 
 Do not use a `NEXT_PUBLIC_` prefix for the TMDB token. TMDB calls run on the server, and the token must not be exposed to the browser.
 
-For Amplify Hosting, make sure the build writes this server env into `.env.production` before `npm run build`. The repo's [amplify.yml](/Users/jweland/code/github.com/johnweland/jackson-community-projects/community-theater/amplify.yml) handles that for `TMDB_BEARER_TOKEN`.
+For hosted builds, configure `TMDB_BEARER_TOKEN` as a sensitive environment variable in each Gen 3 environment that needs it.
 
 Without that token, TMDB-powered search and trailer enrichment fall back to local fixture behavior or return empty results, depending on the route.
 
@@ -38,7 +43,7 @@ npm run dev        # local development
 npm run lint       # eslint
 npm run test       # unit tests
 npm run test:unit  # vitest
-npm run test:e2e   # playwright with an auto-started dev server
+npm run test:e2e   # playwright with an auto-started production build
 npm run build      # production build
 npm run check      # lint + unit tests + build
 ```
@@ -47,7 +52,7 @@ npm run check      # lint + unit tests + build
 
 - Create a branch for each change.
 - Open a pull request into `main`.
-- GitHub Actions runs lint, unit tests, build, and e2e checks on non-draft PRs.
+- GitHub Actions runs lint, unit tests, build, and e2e checks on PRs.
 
 ## Testing notes
 
@@ -76,18 +81,15 @@ time. Clear it and rebuild to turn off reporting.
 
 For release tracking and source maps, also provide `SENTRY_ORG=danger-incorporated`,
 `SENTRY_PROJECT=community-theater`, and a private `SENTRY_AUTH_TOKEN` to the
-production build. In Amplify Gen 2, store the token as a shared secret in
-Parameter Store. The hosting build role needs `ssm:GetParameter` on
-`/amplify/shared/<app-id>/SENTRY_AUTH_TOKEN`. Only the main branch build
-loads it, after backend deployment. Preview builds skip the lookup.
+production build. Set the token as a sensitive variable in Gen 3 production.
+Preview builds clear the token.
 Keep the token out of `.env.production` and browser code.
 With any of these three values missing, the DSN still enables runtime reporting.
 The build removes client source maps and keeps server maps private. If the
 Sentry plugin warns that an upload failed, check the release and its artifacts
 in Sentry even if the website deployed successfully.
 
-Start on a test branch with an isolated backend. The existing Amplify build
-also runs `ampx pipeline-deploy`, so review backend changes before deploying.
+Use an isolated backend for tests. Hosted builds share the live catalog.
 Keep both E2E mode flags unset on every hosted branch. These flags simulate
 an owner and bypass real sign-in.
 
@@ -106,7 +108,7 @@ an owner and bypass real sign-in.
 The SDK records browser and server errors, selected staff logs and counters.
 Error text is reduced to known categories and selected operation names. The
 filters discard request details, staff identities, breadcrumbs and form data.
-Session Replay, performance tracing and source map uploads are off. Minified
+Session Replay and performance tracing are off. Minified
 stack frames can limit diagnosis. A failure before the site loads, or a
 browser that blocks telemetry, can leave no client event.
 

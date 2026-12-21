@@ -5,7 +5,7 @@ import { CfnIdentityPool, CfnIdentityPoolRoleAttachment, UserPool } from "aws-cd
 import { Effect, FederatedPrincipal, PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
 import { BlockPublicAccess, Bucket, BucketEncryption, HttpMethods, ObjectOwnership } from "aws-cdk-lib/aws-s3";
 import { AmplifyData, AmplifyDataDefinition } from "@aws-amplify/data-construct";
-import { schema } from "../amplify/data/resource.js";
+import { schema } from "./schema.js";
 
 const app = new App();
 const stack = new Stack(app, "CommunityTheaterData", {

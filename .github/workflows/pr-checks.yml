@@ -39,6 +39,7 @@ jobs:
       - name: Verify native build inputs
         run: |
           bash -n scripts/gen3-build.sh
+          node scripts/gen3-release.mjs
           sha256sum --check infra/preview-backend.sha256
           node --import tsx scripts/preview-config.mjs "$RUNNER_TEMP/catalog.json" --native
 

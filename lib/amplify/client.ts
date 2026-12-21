@@ -3,7 +3,7 @@
 import { Amplify } from "aws-amplify";
 import { generateClient } from "aws-amplify/data";
 
-import type { Schema } from "@/amplify/data/resource";
+import type { Schema } from "@/infra/schema";
 import { amplifyOutputs } from "@/lib/amplify/runtime-config";
 import { createE2EAmplifyClient } from "@/lib/e2e/admin-mock-client";
 import { isE2ETestMode } from "@/lib/e2e/config";

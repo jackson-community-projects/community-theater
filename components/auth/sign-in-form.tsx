@@ -22,7 +22,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { BootstrapInviteForm } from "@/components/auth/bootstrap-invite-form";
 
 type FormMode =
   | "signIn"
@@ -106,19 +105,7 @@ function getChallengeState(signInStep: MfaChallengeState["signInStep"]): MfaChal
   }
 }
 
-function markBootstrapComplete() {
-  document.cookie = "staff-bootstrap-complete=1; Path=/; Max-Age=31536000; SameSite=Lax";
-}
-
-export function SignInForm({
-  initialEmail,
-  created,
-  showBootstrapInvite,
-}: {
-  initialEmail: string;
-  created: boolean;
-  showBootstrapInvite: boolean;
-}) {
+export function SignInForm({ initialEmail }: { initialEmail: string }) {
   ensureAmplifyConfigured();
 
   const router = useRouter();
@@ -139,7 +126,6 @@ export function SignInForm({
         setFormMode("choosePassword");
         return;
       case "DONE":
-        markBootstrapComplete();
         router.replace("/admin");
         router.refresh();
         return;
@@ -359,9 +345,7 @@ export function SignInForm({
               Theater staff sign in
             </CardTitle>
             <CardDescription>
-              {process.env.NEXT_PUBLIC_GEN3_STAGE === "production"
-                ? "New invitees can use their temporary password. Migrated staff can choose “Forgot your password?” to get started."
-                : "Staff access is limited to invited theater accounts."}
+              New staff can sign in with the temporary password in their invitation email.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-6">
@@ -389,12 +373,6 @@ export function SignInForm({
                     required
                   />
                 </label>
-                {created ? (
-                  <p className="text-sm text-emerald-700">
-                    Your staff account is ready. Sign in with the password you just
-                    created.
-                  </p>
-                ) : null}
                 {message ? <p className="text-sm text-primary">{message}</p> : null}
                 {error ? <p className="text-sm text-destructive">{error}</p> : null}
                 <Button className="w-full" type="submit" disabled={isPending}>
@@ -608,21 +586,14 @@ export function SignInForm({
 
             <div className="text-center text-sm text-muted-foreground">
               <p>
-                Need access? Ask an administrator for a temporary staff setup link.{" "}
+                Need access? Ask a theater owner to email you an invitation.{" "}
                 <Link className="text-primary underline-offset-4 hover:underline" href="/">
                   Return to the public site
                 </Link>
               </p>
-              {showBootstrapInvite ? (
-                <p className="mt-2">
-                  No staff accounts exist yet. Use the bootstrap form below to create
-                  the first invite.
-                </p>
-              ) : null}
             </div>
           </CardContent>
         </Card>
-        {showBootstrapInvite ? <BootstrapInviteForm /> : null}
       </div>
     </main>
   );
