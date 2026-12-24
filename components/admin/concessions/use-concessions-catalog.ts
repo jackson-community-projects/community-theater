@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { toast } from "sonner";
 
@@ -15,6 +15,7 @@ import {
   type ConcessionsDataset,
 } from "@/lib/admin/concessions";
 import { getAmplifyClient } from "@/lib/amplify/client";
+import { createCatalogRefresh } from "./catalog-refresh";
 
 type ModelOperationError = { message: string };
 const concessionsTheaterSelection = ["id", "name"] as const;
@@ -226,70 +227,56 @@ export function useConcessionsCatalog({
   const [isLoading, setIsLoading] = useState(needsInitialFetch);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const catalogRefresh = useRef<ReturnType<typeof createCatalogRefresh<ConcessionsDataset>> | null>(null);
 
   async function refreshData(options?: { silent?: boolean }) {
+    const controller = catalogRefresh.current;
+    if (!controller) return;
     if (!options?.silent) {
       setIsLoading(true);
     }
 
     try {
-      const nextData = await fetchConcessionsDataset();
-      setData(nextData);
-      setError(null);
-    } catch (refreshError) {
-      setError(
-        refreshError instanceof Error ? refreshError.message : "Unable to load concessions data."
-      );
+      await controller.refresh();
     } finally {
-      if (!options?.silent) {
+      if (!options?.silent && catalogRefresh.current === controller) {
         setIsLoading(false);
       }
     }
   }
 
   useEffect(() => {
-    if (!needsInitialFetch) return;
-
-    let cancelled = false;
-    fetchConcessionsDataset()
-      .then((nextData) => {
-        if (!cancelled) setData(nextData);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : "Unable to load concessions data.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [needsInitialFetch]);
-
-  useEffect(() => {
     let cancelled = false;
     const subscriptions: { unsubscribe(): void }[] = [];
+    const controller = createCatalogRefresh(
+      fetchConcessionsDataset,
+      (nextData) => {
+        setData(nextData);
+        setError(null);
+      },
+      (cause) => {
+        setError(cause instanceof Error ? cause.message : "Unable to load concessions data.");
+      },
+    );
+    catalogRefresh.current = controller;
 
-    const refresh = () => {
-      if (!cancelled) {
-        void refreshData({ silent: true });
-      }
-    };
+    if (needsInitialFetch) {
+      void controller.refresh().finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    }
 
     async function subscribe() {
       const client = getAmplifyClient();
       const items = getVenueItemModel(client);
       const availability = getVenueItemAvailabilityModel(client);
       const options = { authMode: "userPool" } as const;
-      subscriptions.push(items.onCreate(options).subscribe({ next: refresh }));
-      subscriptions.push(items.onUpdate(options).subscribe({ next: refresh }));
-      subscriptions.push(items.onDelete(options).subscribe({ next: refresh }));
-      subscriptions.push(availability.onCreate(options).subscribe({ next: refresh }));
-      subscriptions.push(availability.onUpdate(options).subscribe({ next: refresh }));
-      subscriptions.push(availability.onDelete(options).subscribe({ next: refresh }));
+      subscriptions.push(items.onCreate(options).subscribe({ next: controller.schedule }));
+      subscriptions.push(items.onUpdate(options).subscribe({ next: controller.schedule }));
+      subscriptions.push(items.onDelete(options).subscribe({ next: controller.schedule }));
+      subscriptions.push(availability.onCreate(options).subscribe({ next: controller.schedule }));
+      subscriptions.push(availability.onUpdate(options).subscribe({ next: controller.schedule }));
+      subscriptions.push(availability.onDelete(options).subscribe({ next: controller.schedule }));
     }
 
     subscribe().catch((cause: unknown) => {
@@ -300,9 +287,11 @@ export function useConcessionsCatalog({
 
     return () => {
       cancelled = true;
+      controller.dispose();
+      catalogRefresh.current = null;
       subscriptions.forEach((subscription) => subscription.unsubscribe());
     };
-  }, []);
+  }, [needsInitialFetch]);
 
   async function saveItem(item: ConcessionsCatalogItem, mode: "create" | "edit") {
     setIsSaving(true);
