@@ -66,6 +66,7 @@ const uploadToSentry = Boolean(
 export default process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()
   ? withSentryConfig(nextConfig, {
       telemetry: false,
+      widenClientFileUpload: true,
       release: { create: uploadToSentry, finalize: uploadToSentry },
       sourcemaps: {
         upload: uploadToSentry,
