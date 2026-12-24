@@ -20,6 +20,7 @@ import {
   resolvePublicStorageUrl,
 } from "@/lib/amplify/public-server";
 import { CONCESSION_ITEM_PLACEHOLDER_IMAGE } from "@/lib/concessions";
+import { EVENT_ARTWORK_PLACEHOLDER, getEventArtworkUrl } from "@/lib/event-artwork";
 import {
   getTmdbCredits,
   getTmdbMovieDetails,
@@ -509,6 +510,7 @@ async function getPublicEventsFromAmplify(): Promise<Event[]> {
 
   return Promise.all(eventsResult.data.map(async (event) => {
     const theater = theaterById[event.theaterId];
+    const image = await resolvePublicStorageUrl(getEventArtworkUrl(event.image));
 
     return {
       id: event.id,
@@ -519,7 +521,7 @@ async function getPublicEventsFromAmplify(): Promise<Event[]> {
       title: event.title,
       summary: event.summary,
       description: event.description ?? "",
-      image: (await resolvePublicStorageUrl(event.image))?.trim() || "/next.svg",
+      image: getEventArtworkUrl(image) ?? EVENT_ARTWORK_PLACEHOLDER,
       startsAt: event.startsAt,
       endsAt: event.endsAt,
       startsAtLabel: toPublicEventDateLabel(event.startsAt),

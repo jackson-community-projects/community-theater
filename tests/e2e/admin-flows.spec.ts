@@ -307,10 +307,20 @@ test("creates, edits, and deletes an event", async ({ page }) => {
   await page.locator('input[name="endsAt"]').fill("2026-07-10T21:30");
   await page.locator('textarea[name="summary"]').fill("A gala created in e2e.");
   await page.locator('textarea[name="description"]').fill("Event description created in e2e.");
+
+  const artwork = page.locator('input[name="image"]');
+  const preview = page.getByRole("img", { name: "Event poster preview" });
+  await artwork.fill("poster.png");
+  await expect(artwork).toHaveAttribute("aria-invalid", "true");
+  await expect(preview).toHaveAttribute("src", "/next.svg");
+  await artwork.fill("/concession-placeholder.svg");
+  await expect(preview).toHaveAttribute("src", "/concession-placeholder.svg");
+
   await page.getByRole("button", { name: "Create Event" }).click();
 
   await expect(page).toHaveURL(/\/admin\/events\/.+/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "E2E Summer Gala" })).toBeVisible();
+  await expect(artwork).toHaveValue("/concession-placeholder.svg");
   await expect(page.locator('input[name="startsAt"]')).toHaveValue("2026-07-10T19:00");
   await expect(page.locator('input[name="endsAt"]')).toHaveValue("2026-07-10T21:30");
 

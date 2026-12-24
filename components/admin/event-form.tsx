@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 
 import type { AdminEvent, AdminTheater } from "@/lib/admin";
+import { EVENT_ARTWORK_PLACEHOLDER, getEventArtworkUrl } from "@/lib/event-artwork";
 import { AdminImageUploadField } from "@/components/admin/admin-image-upload-field";
 import { AdminSubmitButton } from "@/components/admin/admin-submit-button";
 import { AdminSectionCard } from "@/components/admin/section-card";
@@ -59,7 +60,8 @@ export function AdminEventForm({
   event?: AdminEvent | null;
   action?: (formData: FormData) => void | Promise<void>;
 }) {
-  const initialImage = event?.image && event.image !== "/next.svg" ? event.image : "";
+  const initialImage =
+    event?.image && event.image !== EVENT_ARTWORK_PLACEHOLDER ? event.image : "";
   const [image, setImage] = useState(initialImage);
   const [startsAtOffset, setStartsAtOffset] = useState(
     getDateTimeLocalOffsetMinutes(toDateTimeLocalInput(event?.startsAt))
@@ -70,7 +72,10 @@ export function AdminEventForm({
   const theaterOptions = useMemo(() => theaters, [theaters]);
 
   const imagePreview = event?.image === image ? event.imagePreview : undefined;
-  const resolvedImagePreview = imagePreview?.trim() || image.trim() || "/next.svg";
+  const artworkUrl = getEventArtworkUrl(image);
+  const invalidArtworkUrl = Boolean(image.trim()) && artworkUrl === null;
+  const resolvedImagePreview =
+    getEventArtworkUrl(imagePreview) ?? artworkUrl ?? EVENT_ARTWORK_PLACEHOLDER;
 
   const formSections = (
     <div className="grid gap-8 xl:grid-cols-[1.2fr_0.8fr]">
@@ -154,7 +159,13 @@ export function AdminEventForm({
                 value={image}
                 onChange={(event) => setImage(event.target.value)}
                 placeholder="https://..."
+                aria-invalid={invalidArtworkUrl || undefined}
               />
+              {invalidArtworkUrl ? (
+                <p className="text-sm text-destructive">
+                  Enter a web URL or an image path starting with /.
+                </p>
+              ) : null}
             </AdminField>
             <AdminImageUploadField
               label="Upload Artwork"

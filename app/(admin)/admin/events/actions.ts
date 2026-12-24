@@ -13,9 +13,19 @@ import {
   updateEventInAmplify,
 } from "@/lib/amplify/server";
 import { createAdminNoticeHref } from "@/lib/admin/notice";
+import { getEventArtworkUrl } from "@/lib/event-artwork";
 
 function getString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
+}
+
+function getImage(formData: FormData) {
+  const value = getString(formData, "image");
+  if (!value) return null;
+
+  const image = getEventArtworkUrl(value);
+  if (!image) throw new Error("Enter a web URL or an image path starting with /.");
+  return image;
 }
 
 function getOffsetMinutes(formData: FormData, key: string, label: string) {
@@ -83,7 +93,7 @@ export async function createEventAction(formData: FormData) {
   const theaterId = getString(formData, "theaterId");
   const summary = getString(formData, "summary");
   const description = getString(formData, "description");
-  const image = getString(formData, "image");
+  const image = getImage(formData);
   const status = getString(formData, "status");
   const startsAt = toDateTime(
     getString(formData, "startsAt"),
@@ -114,7 +124,7 @@ export async function createEventAction(formData: FormData) {
     theaterId,
     summary,
     description: description || undefined,
-    image: image || undefined,
+    image: image ?? undefined,
     status,
     startsAt,
     endsAt,
@@ -149,7 +159,7 @@ export async function updateEventAction(formData: FormData) {
   const theaterId = getString(formData, "theaterId");
   const summary = getString(formData, "summary");
   const description = getString(formData, "description");
-  const image = getString(formData, "image");
+  const image = getImage(formData);
   const status = getString(formData, "status");
   const startsAt = toDateTime(
     getString(formData, "startsAt"),
@@ -191,7 +201,7 @@ export async function updateEventAction(formData: FormData) {
     theaterId,
     summary,
     description: description || null,
-    image: image || null,
+    image,
     status,
     startsAt,
     endsAt,

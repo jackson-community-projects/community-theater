@@ -27,6 +27,7 @@ import {
 } from "@/lib/data/tmdb";
 import { isE2ETestMode } from "@/lib/e2e/config";
 import { tmdbMovieFixtures } from "@/lib/data/tmdb-fixtures";
+import { EVENT_ARTWORK_PLACEHOLDER, getEventArtworkUrl } from "@/lib/event-artwork";
 import type { Schema } from "@/infra/schema";
 
 type AdminMovieStatus =
@@ -206,10 +207,6 @@ function toAdminDateTimeLabel(value: string) {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
-}
-
-function toEventImage(image?: string | null) {
-  return image?.trim() || "/next.svg";
 }
 
 function getActivityTimestamp(value?: string | null) {
@@ -440,6 +437,8 @@ function toAdminBooking(
 }
 
 async function toAdminEvent(event: AmplifyEventRecord) {
+  const image = getEventArtworkUrl(event.image);
+  const imagePreview = getEventArtworkUrl(await resolveProtectedStorageUrl(image));
   return {
     id: event.id,
     title: event.title,
@@ -447,8 +446,8 @@ async function toAdminEvent(event: AmplifyEventRecord) {
     summary: event.summary,
     description: event.description ?? "",
     theaterId: event.theaterId,
-    image: toEventImage(event.image),
-    imagePreview: toEventImage(await resolveProtectedStorageUrl(event.image)),
+    image: image ?? EVENT_ARTWORK_PLACEHOLDER,
+    imagePreview: imagePreview ?? EVENT_ARTWORK_PLACEHOLDER,
     startsAt: event.startsAt,
     endsAt: event.endsAt,
     startsAtLabel: toAdminDateTimeLabel(event.startsAt),
